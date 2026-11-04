@@ -1,17 +1,11 @@
-# experiment-runner agent instructions
+# Experiment Runner agent entrypoint
 
-Before inspecting, planning, editing, testing, or publishing this repository,
-read [`for-ai/README.md`](./for-ai/README.md). It is the canonical router to the
-project context, skill rules, verification gates, decisions, and workflow.
+Read [for-ai/README.md](for-ai/README.md), then the task-specific route.
+Direct session instructions take precedence.
 
-At project entry, read the shared baseline in `for-ai/SKILLS.md` and resume the
-durable goal and active checklist before selecting the next action.
-
-Keep `AGENTS.md` short. Durable orchestration belongs in `for-ai/`; product
-source, shipped assets, end-user documentation, and deliverables belong outside
-it. Read only the task-routed documents and skills, preserve unrelated work,
-apply YAGNI, and never claim a check or deployment that was not observed.
-
-System, developer, and current user instructions take precedence. Before
-handoff, run the applicable gates in `for-ai/VERIFICATION.md` and update the
-control plane only when a durable fact or rule changed.
+- Runner executes and records; the two Planner repositories author recipes.
+- Preserve versioned semantics, questionnaire wording/codes/licences and partial evidence.
+- Never publish participant data or claim browser-native LSL/XDF/timing authority.
+- Keep authoritative protocol/evidence outside render loops and use HTML video.
+- Use existing native adapters; no arbitrary IPC, project-authored unsafe or game engine.
+- Update the single task-state owner, for-ai/PROJECT.md, with actual evidence.

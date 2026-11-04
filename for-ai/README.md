@@ -1,59 +1,21 @@
-# experiment-runner agent control plane
+# Agent route
 
-Read this file first. It is a router, not the complete project manual.
+This repository owns one Experiment Runner, not a Planner, VLC player or remote
+recorder. Read PROJECT.md and SKILLS.md at session start. Direct instructions
+outrank repository guidance. Fresh Git/checks outrank historical receipts.
 
-## Purpose
-
-`for-ai/` separates AI orchestration from product output. Store durable project
-context, skill routing, decisions, verification rules, and agent workflows
-here. Keep product source, shipped assets, end-user documentation, and final
-deliverables outside this directory.
-
-## Authority order
-
-1. System, developer, and current user instructions.
-2. Applicable law, safety, privacy, and external contracts.
-3. This repository's verified source, tests, schemas, and configuration.
-4. Current canonical documents in `for-ai/`.
-5. Historical decisions and external references.
-
-If authorities disagree, stop and surface the conflict. Do not silently choose
-the easiest interpretation.
-
-## Read by task
-
-| Need | Read |
+| Task | Read next |
 | --- | --- |
-| Scope, goals, boundaries, architecture, current state | [`PROJECT.md`](./PROJECT.md) |
-| Which installed skills apply and in what order | [`SKILLS.md`](./SKILLS.md) |
-| Acceptance criteria, commands, gates, evidence limits | [`VERIFICATION.md`](./VERIFICATION.md) |
-| Session loop, updates, Git publication, handoff | [`WORKFLOW.md`](./WORKFLOW.md) |
-| Why a durable choice was made or superseded | [`DECISIONS.md`](./DECISIONS.md) |
+| Product scope, architecture, resume/handoff | [PROJECT.md](PROJECT.md) |
+| Skill selection | [SKILLS.md](SKILLS.md) |
+| Build/test/release evidence | [VERIFICATION.md](VERIFICATION.md) |
+| Git, publication and session loop | [WORKFLOW.md](WORKFLOW.md) |
+| Source/compatibility decisions | [DECISIONS.md](DECISIONS.md) |
+| Protocol, timing, recovery and evidence | [architecture](../docs/source-architecture.md), [requirements](../docs/source-runner-requirements.md), relevant `docs/runner-*.md` |
+| Recipe generations/readers | [compatibility](../docs/compatibility.md), relevant `docs/planner-*.md` |
+| UI geometry/text | [UI contract](../docs/ui-layout.md) |
+| Questionnaires/licensing | [provenance](../docs/research-provenance.md), [assets](../docs/planner-questionnaire-assets.md) |
 
-Do not read every file by default. Read this router, then only what the current
-task touches.
-
-## Session loop
-
-Resume the durable project goal and active checklist first. Use the shared
-baseline in `SKILLS.md`; GSD owns active phase state when present. Before ending,
-leave evidence, blockers, and a concrete next action in that same state owner.
-
-1. Resolve the repository root and inspect Git status before changing anything.
-2. State the requested observable outcome and select the task-owned documents,
-   skills, and verification gates.
-3. Inspect the existing owner before adding code, files, dependencies, or
-   abstractions.
-4. Make the smallest complete change and preserve unrelated work.
-5. Run focused checks, then proportionate integration and publication gates.
-6. Update the narrowest canonical control-plane file when a durable fact
-   changed.
-7. Report evidence, limitations, commit/remote state, and any blocker.
-
-## New-project state
-
-Created: 2026-11-04
-Repository: Not created (-LocalOnly)
-Visibility at initialization: local-only
-
-No product stack or output tree is implied by this bootstrap.
+Product source, contracts, assets and deliverables stay outside for-ai/.
+Extracted references keep their original scientific material; dated allocations
+and receipts are historical, not fresh authority to execute extra work.

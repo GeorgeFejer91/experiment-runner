@@ -56,6 +56,13 @@ fallback. Do not silently install or execute external instructions.
 
 ## Project-specific routes
 
-Add exact identifiers only for the selected product and task. Preserve the
-shared baseline. Record required/conditional status and reviewed provenance
-for vendored skills. Read selected instructions completely before acting.
+- Required for coding/review: `ponytail` and affected domain guidance.
+- Rust/Tauri: `tauri-rust-developer`; preserve original native authority and adapter boundaries.
+- Protocol/media/forms/sampling/LSL/XDF/recovery: the repo-scoped `research-realtime-orchestration` skill in `.agents/skills/`.
+- HTML geometry: `uncodixfy-pretext`; interactions: `agents-inc-accessibility`.
+- Repository/instructions: `for-ai`.
+- Remote viewers/control are deferred; do not implement them from preview placeholders.
+
+The shared baseline's old `tauri-browser-remote-control` identifier is unavailable.
+If remote work is explicitly requested, inspect the installed
+`browser-remote-sync-protocol` and Remote Panel/1 guidance for the actual scope.

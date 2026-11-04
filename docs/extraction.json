@@ -1,0 +1,25 @@
+{
+  "sourceRepository": "https://github.com/GeorgeFejer91/affect-tracker-research",
+  "sourceCommit": "25a429024ace0074119c2a44fb4e661670f0e84d",
+  "extractedDate": "2026-11-04",
+  "copiedSourceFiles": 548,
+  "nativeIdentity": "io.github.georgefejer91.affecttracker.runner",
+  "excluded": [
+    "Planner app/frontend entrypoints and executable",
+    "VLC/recorder side projects",
+    "participant results and video corpus",
+    "historical installers and deployments"
+  ],
+  "appliedOverlayCommit": "1172b7f6f8e2d8a715d59fb8062dcc679ef41623",
+  "testOnlyPlannerComposition": "test/compatibility/planner-app.js (imports rebased only)",
+  "removedNativeIntegrationTarget": "planner_cli_io (Planner executable not delivered)",
+  "sharedRecipeParity": {
+    "plannerRepositories": [
+      "https://github.com/GeorgeFejer91/experiment-planner-ledger",
+      "https://github.com/GeorgeFejer91/experiment-planner-classic"
+    ],
+    "javascriptModules": 11,
+    "nativeModules": 9
+  },
+  "laterBrowserCsvRefinementsNotMerged": true
+}

@@ -1,64 +1,77 @@
-# Verification and readiness gates
+# Verification
 
-Evidence must match the claim. Missing dependencies, credentials, hardware, or
-runtime access produce `BLOCKED` or `NOT RUN`, never `VERIFIED`.
-
-## Result vocabulary
-
-- `VERIFIED`: the named check directly observed the claimed surface and passed.
-- `PARTIAL`: some required evidence passed and the missing scope is named.
-- `BLOCKED`: a concrete external or authority blocker prevented the check.
-- `NOT RUN`: the check was intentionally not applicable or not attempted, with
-  the reason stated.
-
-## Gate 0: bootstrap readiness
-
-From the repository root:
+## Extraction checks
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File for-ai/scripts/check-context.ps1 -ProjectRoot . -RequireRemote
-git status --short
-git rev-parse HEAD
-git ls-remote origin refs/heads/main
+pnpm install --frozen-lockfile
+pnpm test
+pnpm surveyjs:check
+pnpm runner:build
+pnpm build:pages
+cargo fmt --manifest-path native/Cargo.toml --all -- --check
+cargo check --locked --manifest-path native/Cargo.toml --all-features
+cargo check --locked --manifest-path native/Cargo.toml --no-default-features
 ```
 
-Pass when the context checker succeeds, the intended tree is clean, and local
-`HEAD` equals `origin/main`.
+Run Cargo serially. The native check compiles only the explicitly delivered
+Runner binary/library, not a Planner app. Use the native-tests wrapper for
+applicable native tests; it temporarily applies the Common Controls test manifest
+and restores the original executable bytes. Never alter research binaries to
+pretend a qualification gate passed.
 
-## Gate 1: task contract
+Check the recursively immutable published-plan regression and master6 recipe
+reconstruction using real production parsers and synthetic fixtures. Compare
+shared recipe readers against both Planner repositories without changing old
+generations. Browser artifacts must have the Runner entrypoint and no native IPC
+entrypoint or Planner composition.
 
-Before implementation, name:
+Before public publication scan tracked source and all new commits for
+high-confidence secret patterns and participant-result paths; review provenance
+and licences. This is bounded review, not a full security/privacy audit.
 
-- the observable user outcome;
-- affected product surface and owner;
-- acceptance criteria;
-- focused check that can fail for the requested behavior;
-- broader checks required by affected boundaries;
-- explicitly deferred work.
+Run `pwsh -NoProfile -File for-ai/scripts/check-context.ps1 -ProjectRoot . -RequireRemote`
+after publication. Verify public visibility, main default, clean Git, actual
+remote SHA equality, CI status and afourcade invitation/permission. Confirm the
+local linked folder resolves to this checkout and stays excluded from its parent.
 
-## Gate 2: focused change
+## Evidence limits and remaining gates
 
-Run the narrowest real check for the change. Add the exact commands here when
-the project selects its stack. A syntax check proves syntax; a unit test proves
-its tested logic; neither proves UI, deployment, hardware, performance, safety,
-or scientific validity unless it directly observes that surface.
+Use VERIFIED, PARTIAL, BLOCKED or NOT RUN for the tested scope. Unit tests prove
+logic, mocked video tests prove event wiring, and cargo check proves compilation.
+None proves installed playback, physical input/timing or a real recorded attempt.
+No live desktop/window control without user opt-in for that particular check.
+Headless browser tests may qualify only their named browser surface.
 
-## Gate 3: integrated readiness
+Native executable/CLI diagnostics, installed-media validation, complete session
+XDF reconstruction, endurance/adversity, full accessibility/geometry and
+installer release need separate evidence. Preserve unsupported-version errors,
+master6 browser rejection, incomplete artifacts and recovery limitations.
+Generated logs/screenshots remain in ignored .for-ai-local/.
 
-Run proportionate build, test, lint, type, runtime, visual, device, security,
-and compatibility checks for every affected boundary. Do not run an expensive
-or irrelevant full matrix for a documentation-only edit.
+## Current evidence — 2026-11-04
 
-## Gate 4: publication
+VERIFIED for source extraction: 273 Node tests passed with zero failures/skips.
+The immutable-plan regression failed before porting the original fix and passed
+after it. Master6 reconstruction and questionnaire asset contracts remain intact.
+Frozen dependency install, full SurveyJS bundle/fixture checks, desktop frontend
+build, static browser build, Rust formatting and native `cargo check --locked`
+with all features and no default features passed. Native checks cover the
+delivered Runner library/binary, not execution on a participant device.
 
-1. Review status and diff; preserve unrelated changes.
-2. Confirm only intended paths are staged.
-3. Confirm all required gates passed or are honestly reported.
-4. Create one coherent commit under normal repository policy.
-5. Push without force and without bypassing protection or secret scanning.
-6. Verify the remote commit and required CI/deployment for that exact SHA.
+11 shared JavaScript recipe modules and 9 Rust recipe modules
+are byte-identical to both extracted Planner repositories. Production import
+graph checks exclude Planner composition/editors from the Runner bundle. The
+retained Planner composition for inherited compatibility tests lives only under
+test/compatibility; it is not a delivered app.
 
-## Handoff evidence
+Headless Chrome at 800x680 loaded the built browser artifact: no startup errors,
+Load present, Start disabled before loading, and CSV-only text explicitly denying
+native input/timing/LSL/XDF. The screenshot was inspected. The first smoke-harness
+attempt used an incorrect Load selector; correcting the harness to the actual
+`runner-open` control passed without a product change. This is not a recorded
+session or complete UI/accessibility matrix. Local receipts stay ignored.
 
-Report exact commands or observed surfaces, results, untested scope, commit SHA,
-remote synchronization, CI/deployment state, and whether `for-ai/` changed.
+PARTIAL overall research readiness: installed playback, real input/timing,
+complete recorded XDF, master resume, endurance, installers and the full UI matrix
+remain unqualified or NOT RUN. Public publication, CI and local-link verification
+are the remaining extraction gates owned by PROJECT.md.

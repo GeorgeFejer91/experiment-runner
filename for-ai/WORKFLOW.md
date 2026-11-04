@@ -68,3 +68,8 @@ forever.
 - `for-ai/` update: yes/no and why.
 - Commit SHA, branch, remote sync, CI/deployment result.
 - Remaining blocker or next smallest product decision.
+
+The current repeat-the-process instruction authorizes initial public GitHub
+publication, afourcade write invitation and the linked local subfolder. Later
+publication requires matching continuing authorization. Use codex/ branches;
+never force-push or replace the source monorepo's existing Runner folder.
