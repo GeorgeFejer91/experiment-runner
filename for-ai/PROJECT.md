@@ -39,7 +39,7 @@ HTML remote viewer is separately requested and qualified.
 Base: [master6-capable recovery](https://github.com/GeorgeFejer91/affect-tracker-research/tree/25a429024ace0074119c2a44fb4e661670f0e84d).
 The newer monorepo main only handles masters1–5. Use the recovery source to keep
 both new Planners' master6 output readable without downgrade or policy changes.
-The later immutable-plan fix from `1172b7f6f8e2d8a715d59fb8062dcc679ef41623` will be ported with its regression test.
+The later immutable-plan fix from `1172b7f6f8e2d8a715d59fb8062dcc679ef41623` is ported with its original regression test.
 Main's later master5-only browser CSV work is not merged into this extraction.
 Historical masters1–5 keep active-video semantics; master6 policy v2 explicitly
 selects activeVideoOnly/fullAttempt. Never infer a policy for a historical file.
@@ -50,25 +50,53 @@ selects activeVideoOnly/fullAttempt. Never infer a policy for a historical file.
 - [x] Extract Runner and its shared dependencies without Planner/VLC apps or data.
 - [x] Preserve master6 compatibility and port the immutable-plan regression.
 - [x] Pass tests, browser/desktop builds, native checks and For-AI context check.
-- [ ] Publish publicly, invite afourcade with write access and verify GitHub CI.
-- [ ] Add a synchronized local folder link under affect-tracker-research and
+- [x] Publish publicly, invite afourcade with write access and verify GitHub CI.
+- [x] Add a synchronized local folder link under affect-tracker-research and
   reciprocal Planner documentation links.
 
 Overall research-release readiness remains open. Repository extraction does not
 qualify playback, input timing, real-session XDF, installers or endurance.
 
-## Session handoff
+## Session handoff — 2026-11-04
 
-2026-11-04: canonical local checkout is `Documents/GitHub/experiment-runner`, on
-`codex/extract-runner`; publication and verification pending. The parent already
-contains a tracked `experiment-runner/` directory, so the separate repository's
-local alias will be `affect-tracker-research/experiment-runner-app/`.
-Evidence: 273 Node tests passed, zero failures/skips; SurveyJS checks, both
-frontend builds, Rust formatting and locked native all/no-default-feature checks
-passed. The immutable-plan regression failed before the exact fix and passed
-afterward. Headless Chrome at 800x680 booted the browser artifact without startup
-errors, with Load present, Start disabled before loading, and honest CSV-only
-capability text. Both Planners match all checked recipe readers.
-Next action: publish, invite afourcade and verify CI/local links. The user's repeat-the-
-process request authorizes public publication, afourcade invitations and the
-local link. Keep this as the single task-state owner; recheck fresh Git next time.
+Extraction complete. Public repository:
+[Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner).
+Canonical checkout: `Documents/GitHub/experiment-runner`; linked local folder:
+`Documents/GitHub/affect-tracker-research/experiment-runner-app`.
+The link resolves to this same checkout, preserving one copy, and is excluded
+locally from the parent Git repository. The parent's original tracked
+`experiment-runner/` remains intact and its tracked tree stays clean.
+
+Observed `main` and actual origin/main both matched product commit `206a0310eb8058659db64d302a7656e28bae3fa8`
+with a clean working tree before this documentation-only handoff. Public
+visibility and main default were verified. All new local commits and intended
+tracked files passed the bounded high-confidence secret-pattern/result-path
+review; no participant results, video corpus or unrelated app is published.
+The remote-required For-AI context check passed. [Source CI](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/41832045846) passed
+frozen install, SurveyJS checks, all 273 Node tests and both frontend builds.
+Final handoff documentation is the subsequent checkpoint; inspect fresh Git
+state rather than assuming this observation persists.
+
+Antonin Fourcade ([afourcade](https://github.com/afourcade)) was invited with
+write permission; GitHub reported the invitation pending acceptance. Pending
+invitation is not active write access. Both Planner READMEs/contracts now link
+to this repository, and Runner links back. Those documentation changes were
+pushed and their local trees synchronized. There is no automatic source merge
+between repositories.
+
+Local Rust formatting and locked all/no-default-feature checks passed. All
+273 Node tests passed with zero failures/skips, including master6 correspondence
+and the immutable-plan regression (observed red before its exact source fix,
+green after). Eleven JavaScript and nine Rust recipe modules match both Planners
+byte-for-byte. Headless Chrome at 800x680 booted with honest browser CSV capability
+text, Load available, Start disabled before loading and no startup errors.
+
+No extraction blocker remains. Overall research-release readiness stays open.
+Next concrete gate: create a recipe in either Planner and qualify installed
+Runner save/intake, media/input, partial-result durability and independently
+reconstructable real-session XDF against that exact artifact. Full native
+runtime, endurance, master resume, installer and accessibility/geometry evidence
+remain outside this repository-extraction receipt. No participant run occurred.
+The user's request authorized public publication, the collaborator invitation,
+reciprocal documentation and local link. Future work follows matching current
+authorization and the existing scientific contracts.

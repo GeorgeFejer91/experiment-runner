@@ -73,5 +73,10 @@ session or complete UI/accessibility matrix. Local receipts stay ignored.
 
 PARTIAL overall research readiness: installed playback, real input/timing,
 complete recorded XDF, master resume, endurance, installers and the full UI matrix
-remain unqualified or NOT RUN. Public publication, CI and local-link verification
-are the remaining extraction gates owned by PROJECT.md.
+remain unqualified or NOT RUN. Public visibility, main default, actual remote SHA equality and clean Git were
+verified for product commit `206a0310eb8058659db64d302a7656e28bae3fa8`. [GitHub CI](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/41832045846) passed all extracted
+checks for that exact source. The remote-required For-AI check passed. The
+local link resolves to the canonical checkout and is ignored by the original
+parent repository. Both Planners received reciprocal documentation links.
+The afourcade write invitation is pending acceptance. PROJECT.md owns the
+next installed/research qualification gate; this final handoff changes docs only.
