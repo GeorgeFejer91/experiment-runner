@@ -110,3 +110,12 @@ authorization and the existing scientific contracts.
   played 14 originals and all 30 H.264 preparations. All 16 unsupported
   originals and the corrupt control failed cleanly in each round.
   See [the format matrix](../docs/video-format-compatibility.md).
+- [x] Standalone Chrome 158.0.8127.89 decoded and completed all 30 prior
+  Planner Ledger imports over loopback HTTP in one isolated headless round.
+  Fourteen originals played directly. The remaining originals and the corrupt
+  control failed without emitting a start or completion. The baseline MP4 also
+  passed pause and resume. The local receipt is at
+  `.for-ai-local/video-stress/chrome-ledger-baseline/format-stress.json`.
+- [x] Chrome and WebView2 played all 30 verified outputs from the Planner's
+  copy-first MP4 import. The corpus included five byte copies, two remuxes
+  with matching decoded video and audio, and 23 approved playback copies.

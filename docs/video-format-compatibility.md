@@ -50,7 +50,20 @@ node scripts/qualification/runner-video-format-stress.mjs path/to/affect-runner.
 
 Set `RUNNER_STRESS_SOURCE_DIR` to reuse the generated originals. Set
 `RUNNER_STRESS_PREPARED_DIR` to test files exported by the native Planner import
-test. The receipt records the file identities, codecs, frame counts and
-lifecycle observations. The two Planners use the same import and preparation
-implementation. See the [Ledger import guide](https://github.com/GeorgeFejer91/experiment-planner-ledger#desktop-video-imports)
+test. The harness requires one import per original and accepts the original
+filename, `<original>_remuxed.mp4`, `<original>_playback.mp4`, or the earlier
+`<original>_converted.mp4`. The receipt records the file identities, codecs,
+frame counts and lifecycle observations.
+The two Planners use the same import and preparation implementation. See the
+[Ledger import guide](https://github.com/GeorgeFejer91/experiment-planner-ledger#desktop-video-imports)
 and the [Classic import guide](https://github.com/GeorgeFejer91/experiment-planner-classic#desktop-video-imports).
+
+Run the same player and lifecycle checks with an isolated headless Chrome
+profile and loopback HTTP range delivery using `--chrome`.
+
+```powershell
+node scripts/qualification/runner-video-format-stress.mjs --chrome 'C:/Program Files/Google/Chrome/Application/chrome.exe' .for-ai-local/video-formats-chrome 3
+```
+
+This qualifies decoding and player lifecycle in the tested Chrome build. The
+browser workspace picker, recipe intake and session recording need separate checks.

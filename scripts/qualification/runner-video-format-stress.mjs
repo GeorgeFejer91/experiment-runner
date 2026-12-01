@@ -1,18 +1,19 @@
-// Runs the production playback actor in a disposable Runner WebView against synthetic clips.
-// Loopback serves the fixture bytes and stands in for the native workspace grant.
+// Runs the production playback actor in a disposable Runner WebView or Chrome against synthetic clips.
+// Loopback serves the fixture bytes with HTTP range support.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { promisify } from "node:util";
 
-const [exe, destination, repetitionCount = "2"] = process.argv.slice(2);
+const chrome = process.argv[2] === "--chrome";
+const [exe, destination, repetitionCount = "2"] = process.argv.slice(chrome ? 3 : 2);
 const repetitions = Number(repetitionCount);
 assert.ok(exe && destination && Number.isSafeInteger(repetitions) && repetitions > 0,
-  "Usage: node scripts/qualification/runner-video-format-stress.mjs <affect-runner.exe> <output-dir> [repetitions]");
+  "Usage: node scripts/qualification/runner-video-format-stress.mjs <affect-runner.exe | --chrome chrome.exe> <output-dir> [repetitions]");
 const output = resolve(destination);
 await mkdir(output, { recursive: true });
 const ffmpeg = process.env.AFFECT_RESEARCH_FFMPEG || "ffmpeg";
@@ -66,6 +67,7 @@ const driver = await readFile(new URL("./runner-video-format-stress-page.mjs", i
 const files = new Map();
 const cases = [];
 const plannerCopies = process.env.RUNNER_STRESS_PREPARED_DIR;
+const plannerFiles = plannerCopies && new Set(await readdir(plannerCopies));
 const sourceCorpus = process.env.RUNNER_STRESS_SOURCE_DIR;
 
 async function fixture(name, path) {
@@ -95,15 +97,14 @@ for (const [name, encoding] of matrix) {
   }
   const original = await fixture(name, source);
   if (plannerCopies) {
-    const converted = join(plannerCopies, `${name}_converted.mp4`);
-    const imported = await stat(converted).then(() => converted, error => {
-      if (error.code === "ENOENT") return join(plannerCopies, name);
-      throw error;
-    });
-    const importedName = imported === converted ? preparedName : `imported-${name}`;
-    const prepared = await fixture(importedName, imported);
-    if (imported !== converted) assert.equal(prepared.sha256, original.sha256, `Unchanged Planner import hash: ${name}`);
-    cases.push({ source: original, prepared });
+    const matches = [name, `${name}_remuxed.mp4`, `${name}_playback.mp4`, `${name}_converted.mp4`]
+      .filter(candidate => plannerFiles.has(candidate));
+    assert.equal(matches.length, 1, `Expected one Planner import for ${name}, found ${matches.join(", ") || "none"}`);
+    const [importedName] = matches;
+    const servedName = importedName === name ? `imported-${name}` : importedName;
+    const prepared = await fixture(servedName, join(plannerCopies, importedName));
+    if (importedName === name) assert.equal(prepared.sha256, original.sha256, `Unchanged Planner import hash: ${name}`);
+    cases.push({ source: original, prepared, importedName });
   } else {
     const prepared = join(output, preparedName);
     await run(ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-protocol_whitelist", "file", "-i", source,
@@ -148,13 +149,15 @@ const server = createServer((request, response) => {
   response.writeHead(range ? 206 : 200, headers);
   response.end(file.contents.subarray(start, end + 1));
 });
+const engine = chrome ? "Chrome" : "Runner WebView2";
+const profilePath = chrome ? await mkdtemp(join(output, "chrome-")) : join(output, `webview-${process.pid}`);
 await new Promise((ready, reject) => server.once("error", reject).listen(0, "127.0.0.1", ready));
-const debugPort = Number(process.env.RUNNER_STRESS_DEBUG_PORT || 9446);
-const address = `http://127.0.0.1:${debugPort}`;
-const profilePath = join(output, `webview-${process.pid}`);
-const args = `--remote-debugging-port=${debugPort} --autoplay-policy=no-user-gesture-required --mute-audio`;
-const runner = spawn(resolve(exe), [], {
-  env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profilePath, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: args },
+let debugPort = chrome ? 0 : Number(process.env.RUNNER_STRESS_DEBUG_PORT || 9446);
+const playbackArgs = [`--remote-debugging-port=${debugPort}`, "--autoplay-policy=no-user-gesture-required", "--mute-audio"];
+const chromeArgs = ["--headless=new", "--no-first-run", "--no-default-browser-check", "--disable-background-networking",
+  `--user-data-dir=${profilePath}`, ...playbackArgs, "about:blank"];
+const runner = spawn(resolve(exe), chrome ? chromeArgs : [], {
+  env: chrome ? process.env : { ...process.env, WEBVIEW2_USER_DATA_FOLDER: profilePath, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: playbackArgs.join(" ") },
   stdio: "ignore", windowsHide: true,
 });
 let launchError = null;
@@ -166,14 +169,19 @@ try {
   let target;
   for (let attempt = 0; attempt < 160 && !target; attempt += 1) {
     if (launchError) throw launchError;
-    if (runner.exitCode !== null) throw new Error(`Runner exited (${runner.exitCode}) before WebView startup`);
+    if (runner.exitCode !== null) throw new Error(`${engine} exited (${runner.exitCode}) before debugger startup`);
     try {
-      const tabs = await (await fetch(`${address}/json/list`, { signal: AbortSignal.timeout(1000) })).json();
-      target = tabs.find(tab => tab.title === "Experiment Runner" && tab.webSocketDebuggerUrl);
-    } catch { /* Wait for this disposable WebView to start. */ }
+      if (chrome && !debugPort) {
+        const portFile = await readFile(join(profilePath, "DevToolsActivePort"), "utf8");
+        debugPort = Number(portFile.split("\n")[0]);
+      }
+      const tabs = await (await fetch(`http://127.0.0.1:${debugPort}/json/list`, { signal: AbortSignal.timeout(1000) })).json();
+      target = tabs.find(tab => (chrome ? tab.type === "page" && tab.url === "about:blank" : tab.title === "Experiment Runner")
+        && tab.webSocketDebuggerUrl);
+    } catch { /* Wait for this disposable engine to start. */ }
     if (!target) await wait(100);
   }
-  assert.ok(target, "Disposable Runner WebView2 debug target did not start");
+  assert.ok(target, `Disposable ${engine} debug target did not start`);
   socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((open, reject) => {
     socket.addEventListener("open", open, { once: true });
@@ -188,7 +196,7 @@ try {
   async function send(method, params = {}) {
     const commandId = ++id;
     const response = await new Promise((reply, reject) => {
-      const timeout = setTimeout(() => reject(new Error(`WebView timed out on ${method}`)), 22000);
+      const timeout = setTimeout(() => reject(new Error(`${engine} timed out on ${method}`)), 22000);
       pending.set(commandId, value => { clearTimeout(timeout); reply(value); });
       socket.send(JSON.stringify({ id: commandId, method, params }));
     }).finally(() => pending.delete(commandId));
@@ -200,12 +208,12 @@ try {
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
     return result.result.value;
   }
-  const browser = await (await fetch(`${address}/json/version`)).json();
+  const browser = await (await fetch(`http://127.0.0.1:${debugPort}/json/version`)).json();
   await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/` });
   for (let attempt = 0; attempt < 60 && !await evaluate("typeof window.testVideoFormat === 'function'"); attempt += 1) {
     await wait(100);
   }
-  assert.equal(await evaluate("typeof window.testVideoFormat"), "function", "WebView stress page failed to load");
+  assert.equal(await evaluate("typeof window.testVideoFormat"), "function", `${engine} stress page failed to load`);
   for (let repeat = 0; repeat < repetitions; repeat += 1) {
     const round = [];
     rounds.push(round);
@@ -220,7 +228,7 @@ try {
     }
     round.push({ source: invalid.name, path: "invalid", ...await evaluate(`window.testVideoFormat(${JSON.stringify(invalid)})`) });
   }
-  const receipt = { browser: browser.Browser, ffmpeg: version, actualPlannerImports: Boolean(plannerCopies), repetitions, cases, rounds };
+  const receipt = { engine, browser: browser.Browser, ffmpeg: version, actualPlannerImports: Boolean(plannerCopies), repetitions, cases, rounds };
   await writeFile(join(output, "format-stress.json"), `${JSON.stringify(receipt, null, 2)}\n`);
   for (const round of rounds) {
     assert.ok(round.filter(row => row.path === "prepared").every(row => row.passed), "At least one prepared case failed");
