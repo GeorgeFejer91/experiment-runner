@@ -41,6 +41,9 @@ this master6-capable source. A rendered launcher is not execution evidence.
 
 ## Evidence and limits
 
+For source formats, WebView2 playback results, and video preparation, see the
+[video format compatibility matrix](docs/video-format-compatibility.md).
+
 Playback uses HTML video with observed lifecycle events, not physical onset
 guarantees. Preserve partial attempts and label incomplete evidence. A passing
 build or synthetic test is not an installed experiment or research release.

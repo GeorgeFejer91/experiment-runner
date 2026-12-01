@@ -28,6 +28,8 @@ class FakeVideo extends FakeElement {
   constructor() {
     super("video");
     this.readyState = 0;
+    this.videoWidth = 320;
+    this.videoHeight = 240;
     this.currentTime = 0;
     this.ended = false;
     this.src = "";
@@ -178,6 +180,20 @@ test("a runtime decode error reports failure and no successful end", async () =>
   h.video.emit("error");
   h.video.emit("ended");
   assert.deepEqual(h.events.map(e => e.type), ["started", "failed"]);
+});
+
+test("an audio fallback cannot start or complete a video occurrence", async () => {
+  const h = harness();
+  const player = createRunnerHtmlVideoPlayer(h.host, h.options);
+  const pending = play(player, h, "audio-fallback");
+  h.video.videoWidth = 0;
+  h.video.videoHeight = 0;
+  await assert.rejects(pending, /no decodable video track/u);
+  assert.equal(h.video.playCalls, 0);
+  h.video.emit("playing");
+  h.video.emit("ended");
+  assert.deepEqual(h.events.map(event => event.type), ["failed"]);
+  assert.deepEqual(h.released, ["blob:one"]);
 });
 
 test("a rejected play() surfaces the rejection and leaves no owning occurrence", async () => {
