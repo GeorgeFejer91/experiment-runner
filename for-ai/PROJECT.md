@@ -119,3 +119,10 @@ authorization and the existing scientific contracts.
 - [x] Chrome and WebView2 played all 30 verified outputs from the Planner's
   copy-first MP4 import. The corpus included five byte copies, two remuxes
   with matching decoded video and audio, and 23 approved playback copies.
+- [x] Expanded the Windows matrix to 61 originals and the corresponding
+  automatic desktop imports. Chrome 158 and WebView2 158 completed all
+  prepared files. Each round played 25 originals directly and rejected
+  the remaining 36 plus malformed and audio-only controls.
+- [x] VLC 3.0.20 reported a first picture and end of playlist for all
+  61 prepared files and 60 originals. The 160 ms VP8 original reached
+  playlist end before VLC reported a picture.

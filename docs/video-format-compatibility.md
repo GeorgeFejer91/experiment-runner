@@ -25,17 +25,36 @@ preparations played to completion. The preparations used FFmpeg 9.1.
 | WMV, FLV and Ogg video | WMV2/WMA, Flash Video/MP3 and Theora/Vorbis | Rejected |
 | MXF, DV, RealMedia and NUT | MPEG-2/PCM, DV/PCM, RealVideo/AC-3 and MPEG-4 Part 2/PCM | Rejected |
 
-A run passes only after observed video start, advancing media time, decoded
-frame callbacks, positive picture dimensions, one observed end and media
-release. The baseline MP4 also exercises pause and resume. Each round checks
-corrupt media rejection. On the baseline build, five unsupported originals
-reached the end through their audio tracks with zero picture frames. The Runner
-now rejects those cases before reporting a video start.
+A run passes only after observed video start, positive elapsed media time,
+decoded-frame evidence, positive picture dimensions, one observed end and
+media release. The baseline MP4 also exercises pause and resume. The current
+harness checks corrupt media and audio-only MP4 rejection in each round. On the
+baseline build, five unsupported originals reached the end through their audio
+tracks with zero picture frames. The Runner now rejects those cases before
+reporting a video start.
 
 The matrix covers representative files on one Windows decoder configuration.
 It uses a disposable Runner WebView, muted audio and loopback HTTP in place of
 the native media URL grant. Timing qualification, device-dependent codecs,
 recording, and participant-visible or audible onset require separate evidence.
+
+## Expanded Planner Ledger import qualification
+
+The native automatic import produced one MP4 or M4V per source for all 61
+synthetic videos. It copied eight byte-for-byte, remuxed six, and transcoded
+47. FFmpeg 9.1 fully decoded the video and available audio in all 61 outputs.
+
+Chrome 158.0.8127.89 completed all 61 exact imports in one round. Runner
+WebView2 158.0.4370.45 completed the same files in two rounds. Each round
+played 25 originals directly and rejected the other 36 without reporting
+playback start or completion. Corrupt and audio-only MP4 controls were
+also rejected. The prepared portrait and rotated clips displayed at
+144×256 and 240×320, respectively. Both engines presented the single
+frame of the 40 ms MP4 and all four frames of the 160 ms VP8 preparation.
+
+These rounds used disposable profiles, loopback HTTP range delivery and
+muted audio. The result qualifies the tested playback and import paths
+on this Windows decoder configuration.
 
 ## Reproduce the matrix
 
@@ -48,15 +67,28 @@ in the supplied output directory. Use an ignored directory for local evidence.
 node scripts/qualification/runner-video-format-stress.mjs path/to/affect-runner.exe .for-ai-local/video-formats 3
 ```
 
-Set `RUNNER_STRESS_SOURCE_DIR` to reuse the generated originals. Set
-`RUNNER_STRESS_PREPARED_DIR` to test files exported by the native Planner import
+The current matrix contains 61 synthetic video sources. It extends the
+30-source baseline with elementary bitstreams, uncompressed YUV4MPEG,
+IVF, WTV, VOB, 3G2 and F4V containers, and several legacy codecs. It also
+covers portrait and anamorphic video, rotation metadata, odd dimensions,
+variable frame rate, clips as short as one decoded frame, and videos whose
+filenames have unknown, missing or misleading extensions.
+
+Generate the sources alone to use them as a Planner import corpus. The
+manifest is written alongside the source directory.
+
+```powershell
+node scripts/qualification/runner-video-format-stress.mjs --generate-only .for-ai-local/video-formats-sources
+$env:RUNNER_STRESS_SOURCE_DIR = (Resolve-Path .for-ai-local/video-formats-sources).Path
+```
+
+Set `RUNNER_STRESS_PREPARED_DIR` to test files exported by the native Planner import
 test. The harness requires one import per original and accepts the original
 filename, `<original>_remuxed.mp4`, `<original>_playback.mp4`, or the earlier
 `<original>_converted.mp4`. The receipt records the file identities, codecs,
-frame counts and lifecycle observations.
-The two Planners use the same import and preparation implementation. See the
-[Ledger import guide](https://github.com/GeorgeFejer91/experiment-planner-ledger#desktop-video-imports)
-and the [Classic import guide](https://github.com/GeorgeFejer91/experiment-planner-classic#desktop-video-imports).
+frame counts and lifecycle observations. The respective Planner guides describe
+the desktop import workflows. [Ledger import guide](https://github.com/GeorgeFejer91/experiment-planner-ledger#desktop-video-imports),
+[Classic import guide](https://github.com/GeorgeFejer91/experiment-planner-classic#desktop-video-imports).
 
 Run the same player and lifecycle checks with an isolated headless Chrome
 profile and loopback HTTP range delivery using `--chrome`.

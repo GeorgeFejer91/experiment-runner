@@ -22,16 +22,18 @@ window.testVideoFormat = async (fixture, exerciseControls = false) => {
   });
   let timeout;
   let video;
+  let frameCallback;
   let frames = 0;
+  let presentedFrames = 0;
   let failure;
   try {
     const playing = controller.playStep({ occurrenceId, step: { kind: "video", payload: { asset: fixture } } });
     video = controller.video;
     const observe = () => {
       frames += 1;
-      if (!video.ended) video.requestVideoFrameCallback(observe);
+      if (!video.ended) frameCallback = video.requestVideoFrameCallback(observe);
     };
-    video.requestVideoFrameCallback(observe);
+    frameCallback = video.requestVideoFrameCallback(observe);
     await playing;
     if (exerciseControls) {
       await wait(220);
@@ -45,10 +47,15 @@ window.testVideoFormat = async (fixture, exerciseControls = false) => {
       timeout = setTimeout(() => reject(new Error("Video did not report a terminal event")), 4000);
     })]);
     if (result.error) throw result.error;
+    const quality = video.getVideoPlaybackQuality();
+    presentedFrames = quality.totalVideoFrames - quality.droppedVideoFrames;
+    const videoStream = fixture.probe?.streams.find(stream => stream.codec_type === "video");
+    const minimumFrames = videoStream?.nb_frames === "1" ? 1 : 2;
     const start = events.filter(event => event.name === "started");
     const end = events.filter(event => event.name === "ended");
     if (!video.ended || start.length !== 1 || end.length !== 1
-      || end[0].mediaTimeMs < 1000 || frames < 2 || !video.videoWidth || !video.videoHeight
+      || end[0].mediaTimeMs <= 0 || end[0].mediaTimeMs < start[0].mediaTimeMs
+      || Math.max(frames, presentedFrames) < minimumFrames || !video.videoWidth || !video.videoHeight
       || events.some(event => event.occurrenceId !== occurrenceId)) {
       throw new Error("Missing observed lifecycle, decoded frames, or time progression");
     }
@@ -59,8 +66,9 @@ window.testVideoFormat = async (fixture, exerciseControls = false) => {
     failure = String(error?.message ?? error);
   }
   clearTimeout(timeout);
+  if (frameCallback !== undefined) video.cancelVideoFrameCallback(frameCallback);
   const result = {
-    passed: !failure, error: failure, events, frames, width: video?.videoWidth, height: video?.videoHeight,
+    passed: !failure, error: failure, events, frames, presentedFrames, width: video?.videoWidth, height: video?.videoHeight,
   };
   controller.destroy();
   if (released !== 1 || host.childElementCount) throw new Error("Previous media was not released");
