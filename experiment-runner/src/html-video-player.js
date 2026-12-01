@@ -242,11 +242,16 @@ export function createRunnerHtmlVideoPlayer(host, {
     element.load();
     try {
       await waitForReady(element, windowObject);
+      if (token !== generation) return null;
+      if (!element.videoWidth || !element.videoHeight) {
+        const error = new Error("This file has no decodable video track. Prepare a compatible video in the Planner.");
+        settle(occurrence, "failed", { occurrenceId: occurrence.id, error });
+        throw error;
+      }
     } catch (error) {
       if (token === generation) discard();
       throw error;
     }
-    if (token !== generation) return null;
     host.dataset.playbackState = "playing";
     armStartWatchdog(occurrence);
     try {

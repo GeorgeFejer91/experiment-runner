@@ -100,3 +100,13 @@ remain outside this repository-extraction receipt. No participant run occurred.
 The user's request authorized public publication, the collaborator invitation,
 reciprocal documentation and local link. Future work follows matching current
 authorization and the existing scientific contracts.
+
+## Video-format qualification — 2026-12-01
+
+- [x] Reproduced audio-only false video completion in WebView2 and added a
+  regression that first failed and then passed. Reject media without a
+  decodable picture before playback.
+- [x] VLC 3.0.20 decoded all 30 originals. Three WebView2 158 rounds each
+  played 14 originals and all 30 H.264 preparations. All 16 unsupported
+  originals and the corrupt control failed cleanly in each round.
+  See [the format matrix](../docs/video-format-compatibility.md).

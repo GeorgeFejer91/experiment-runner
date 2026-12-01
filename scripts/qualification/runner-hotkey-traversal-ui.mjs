@@ -29,8 +29,20 @@ addEventListener('unhandledrejection', event => errors.push(String(event.reason)
 document.body.innerHTML = '<div id="experiment-runner"></div>';
 const root = document.querySelector('#experiment-runner'), q = id => root.querySelector('#' + id);
 let app, fixtureReceipt, fullscreen = false, syntheticPlayCount = 0, syntheticPauseCount = 0;
-const syntheticTimeouts = [];
+const mediaUrls = new WeakMap();
+const removeMediaAttribute = HTMLMediaElement.prototype.removeAttribute;
+Object.defineProperty(HTMLMediaElement.prototype, 'src', {
+  configurable: true,
+  get() { return mediaUrls.get(this) ?? ''; },
+  set(value) { mediaUrls.set(this, value); },
+});
+HTMLMediaElement.prototype.removeAttribute = function(name) {
+  if (name === 'src') mediaUrls.delete(this);
+  return removeMediaAttribute.call(this, name);
+};
 Object.defineProperty(HTMLMediaElement.prototype, 'readyState', { configurable: true, get() { return this.dataset.syntheticReady === 'true' ? 2 : 0; } });
+Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get() { return this.readyState >= 2 ? 320 : 0; } });
+Object.defineProperty(HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get() { return this.readyState >= 2 ? 240 : 0; } });
 HTMLMediaElement.prototype.load = function() {
   if (!this.src) { this.dataset.syntheticReady = 'false'; return; }
   this.dataset.syntheticReady = 'true';
@@ -39,6 +51,7 @@ HTMLMediaElement.prototype.load = function() {
 HTMLMediaElement.prototype.play = function() {
   syntheticPlayCount += 1;
   this.dataset.syntheticPlaying = 'true';
+  this.dispatchEvent(new Event('playing'));
   return Promise.resolve();
 };
 HTMLMediaElement.prototype.pause = function() { syntheticPauseCount += 1; this.dataset.syntheticPlaying = 'false'; };
@@ -83,7 +96,6 @@ try {
   const win = new Proxy(window, { get(target, key) {
     if (key === 'requestAnimationFrame') return callback => setTimeout(() => callback(performance.now()), 16);
     if (key === 'setTimeout') return (callback, ms, ...rest) => {
-      if (ms > 100) syntheticTimeouts.push(ms);
       return setTimeout(callback, ms > 2000 ? 150 : ms, ...rest);
     };
     const value = Reflect.get(target, key); return typeof value === 'function' ? value.bind(target) : value;
@@ -127,8 +139,8 @@ try {
   check(q('run-stimulus-placeholder').textContent === '', 'video placeholder is cleared');
   check(q('runner-timing').textContent.includes('playing'), 'validation traversal reports playing video');
   check(syntheticPlayCount > 0, 'HTML video play was invoked');
-  check(syntheticTimeouts.includes(videoStep.durationMs), 'video step schedules its authored duration');
-  await until(() => q('runner-session').textContent.includes('validation step ' + (intervalIndex + 3) + '/'), 'video step auto-advances after its authored duration');
+  q('run-webview-video').dispatchEvent(new Event('ended'));
+  await until(() => q('runner-session').textContent.includes('validation step ' + (intervalIndex + 3) + '/'), 'video step advances after observed completion');
   check(q('run-webview-video')?.dataset.syntheticPlaying !== 'true', 'HTML video stops when video step advances');
   check(syntheticPauseCount > 0, 'HTML video pause was invoked during automatic transition');
   press('Escape');
@@ -142,7 +154,7 @@ try {
 const result = document.createElement('pre');
 result.id = 'receipt';
 result.hidden = true;
-result.textContent = JSON.stringify({ checks, errors, calls, fullscreen, syntheticPlayCount, syntheticPauseCount, syntheticTimeouts, scope: 'Synthetic native replies; hidden Runner hotkey traversal only' });
+result.textContent = JSON.stringify({ checks, errors, calls, fullscreen, syntheticPlayCount, syntheticPauseCount, scope: 'Synthetic native replies, hidden Runner hotkey traversal only' });
 document.body.append(result);
 `;
 
