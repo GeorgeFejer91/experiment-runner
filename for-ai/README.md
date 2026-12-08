@@ -8,7 +8,7 @@ outrank repository guidance. Fresh Git/checks outrank historical receipts.
 | --- | --- |
 | Product scope, architecture, resume/handoff | [PROJECT.md](PROJECT.md) |
 | Skill selection | [SKILLS.md](SKILLS.md) |
-| Routine file, format, packaging, and launch work | [SAIA task routing](SKILLS.md#saia-task-routing) |
+| Routine Git, file, packaging, and launch work | [SAIA task routing](SKILLS.md#saia-task-routing) |
 | Build/test/release evidence | [VERIFICATION.md](VERIFICATION.md) |
 | Git, publication and session loop | [WORKFLOW.md](WORKFLOW.md) |
 | Source/compatibility decisions | [DECISIONS.md](DECISIONS.md) |
