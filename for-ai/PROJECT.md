@@ -126,3 +126,22 @@ authorization and the existing scientific contracts.
 - [x] VLC 3.0.20 reported a first picture and end of playlist for all
   61 prepared files and 60 originals. The 160 ms VP8 original reached
   playlist end before VLC reported a picture.
+
+## ISI fixation cross — 2026-12-12
+
+- [x] Added a white 24 × 24 CSS pixel fixation cross centered in the
+  viewport for positive-duration Planner ISIs. The existing presentation
+  controller selects the cross from the interval step.
+- [x] Rebuilt the Windows release locally and completed the exact keyboard
+  recipe in an isolated validation attempt. WebView2 rendered the white cross
+  on black during the 1,500 ms authored ISI and hid it during both advancing
+  videos. The painted center was (960, 540) at 1920 × 1080 device pixels.
+  Recipe SHA-256 starts `4be13bd24ff6` and executable SHA-256 starts
+  `e9962709c216`. Local receipt, screenshot and pixel check are under
+  `.for-ai-local/runner-playback-input/isi-fixation-1797099878286/`.
+- [x] All 275 Node tests, the browser and desktop build boundary checks,
+  and 73 headless master6 validation-flow checks passed.
+- The verification used the working tree on `codex/mp4-chrome-qualification`
+  based on `b6f58dc`, including earlier local compatibility changes. The
+  rebuilt executable is local. The installed Runner remains on its previous
+  build.

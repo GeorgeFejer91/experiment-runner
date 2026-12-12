@@ -590,7 +590,7 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
       query("runner-questionnaire-next").hidden = true;
       query("runner-questionnaire-submit").hidden = Boolean(questionnaire.presenter?.usesSurveyJS);
     } else {
-      presentation.showPage("run");
+      presentation.showPage(step.kind === "interval" && step.durationMs > 0 ? "interval" : "run");
       const stage = root.querySelector(".stimulus-stage"), feedback = root.querySelector(".run-feedback-stage");
       clearMasterDesktopLayout(root);
       applyMasterDesktopLayout(root, attempt.plan, windowObject);
@@ -859,7 +859,7 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
       query("runner-questionnaire-next").hidden = true;
       query("runner-questionnaire-submit").hidden = true;
     } else {
-      presentation.showPage("run");
+      presentation.showPage(step.kind === "interval" && step.durationMs > 0 ? "interval" : "run");
       const stage = root.querySelector(".stimulus-stage"), feedback = root.querySelector(".run-feedback-stage");
       clearMasterDesktopLayout(root);
       applyMasterDesktopLayout(root, validationPreview.plan, windowObject);
@@ -1206,7 +1206,8 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
       }
       query("runner-questionnaire-submit").disabled=status.phase!=="questionnaire";
     } else {
-      clearQuestionnaire(); presentation.showPage("run");
+      clearQuestionnaire();
+      presentation.showPage(step.kind === "interval" && step.durationMs > 0 ? "interval" : "run");
       applyMasterDesktopLayout(root,plan,windowObject);
       const videoStep = step.kind === "video";
       root.querySelector(".stimulus-stage").hidden=!videoStep;

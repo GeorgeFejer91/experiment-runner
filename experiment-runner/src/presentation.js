@@ -6,10 +6,12 @@ export function createRunnerPresentation(root, { invoke, windowObject, isActive 
   let entering = false;
   const paint = () => new Promise(resolve => windowObject.requestAnimationFrame(() => windowObject.requestAnimationFrame(resolve)));
   function showPage(page) {
+    const showRunStage = page === "run" || page === "interval";
     query("runner-preparation").hidden = page !== "preparation";
-    query("runner-stage").hidden = page !== "run";
+    query("runner-stage").hidden = !showRunStage;
+    query("runner-isi-fixation").hidden = page !== "interval";
     query("runner-questionnaire").hidden = page !== "questionnaire";
-    query("runner-session-menu").hidden = page !== "run";
+    query("runner-session-menu").hidden = !showRunStage;
   }
   function launcher() {
     presenting = false;

@@ -79,6 +79,18 @@ html, body { min-width: 0; margin: 0; }
 .runner-presentation .run-stage.runner-master-layout { display: block; position: relative; }
 .runner-master-layout > .stimulus-stage, .runner-master-layout > .run-feedback-stage { position: absolute; }
 .runner-master-layout .preview-overlay { width: 100%; max-height: none; }
+#runner-isi-fixation {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(white, white) center / 100% 2px no-repeat,
+              linear-gradient(white, white) center / 2px 100% no-repeat;
+  forced-color-adjust: none;
+  pointer-events: none;
+  z-index: 1;
+}
 .runner-questionnaire-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 24px 0; }
 .runner-questionnaire-table th, .runner-questionnaire-table td { padding: 12px 6px; border-bottom: 1px solid #373a34; overflow-wrap: anywhere; text-align: center; font-size: 14px; font-weight: normal; }
 .runner-questionnaire-table th:first-child { width: 42%; text-align: left; }
