@@ -157,3 +157,23 @@ authorization and the existing scientific contracts.
 - [x] All 275 Node tests and both frontend builds passed. The checks ran locally
   on `codex/mp4-chrome-qualification` based on `8a7db3a` with pre-existing edits.
   The installed Windows app has no verification for this change.
+
+## Saved Affect Grid color — 2026-12-14
+
+- [x] Accept P5 v3 with its required six-digit grid color. Continuous
+  guides and Stepwise tile lines both paint that color. P5 v2 keeps
+  its previous shape and color behavior. All 275 Node tests and the
+  Runner desktop frontend boundary check passed.
+- [x] Installed updated Runner 0.4.0-alpha.1. Setup exited 0 and the
+  installer SHA-256 begins `4EFAEF91055D7A01`.
+  The installed executable matched the release payload apart from the
+  expected NSIS marker. A normal launch responded with Load enabled.
+- [x] The installed binary opened two synthetic Master6 recipes and
+  played video in the no-recording validation view. Inspected WebView
+  screenshots and confirmed blue Continuous guides and magenta
+  Stepwise tiles from the exact authored recipe bytes. No LSL markers
+  or participant recording were enabled.
+
+Runner code is local on `codex/mp4-chrome-qualification` at `ac99aad`.
+The installed build included the checkout's existing local changes. Receipts
+are under `.for-ai-local/affect-grid-color/` in Runner and Ledger.
