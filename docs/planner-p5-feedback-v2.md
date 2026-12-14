@@ -13,6 +13,14 @@ The renderer identities are `flubber`, `grid`, and `procedural-face`; the last
 identifies only this project's existing procedural SVG. No historical Face,
 Photoatlas, camera, participant-image or inference feature is restored.
 
+## Grid color in P5 v3
+
+Ledger saves a custom Grid color as the required `gridColor` field in P5 v3.
+It is a lowercase six-digit hex color. Runner applies it to the Affect Grid
+guides in Continuous mode and the tile lines in Stepwise mode. The rest of the
+feedback contribution uses the v2 fields and semantics. The v2 recipe shape
+and its rendered colors remain supported.
+
 ## Ownership and fields
 
 Every field below is required, including the inactive alternative settings that

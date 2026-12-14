@@ -62,6 +62,7 @@ function normalizedState(source = {}) {
     displayMode: PREVIEW_MODES.has(source.displayMode) ? source.displayMode : "legacy",
     responseMode: RESPONSE_MODES.has(source.responseMode) ? source.responseMode : "stepwise",
     colorAnchorMode: source.colorAnchorMode === "corners" ? "corners" : "axes",
+    gridColor: normalizeHex(source.gridColor, null),
     tileCount: parsePreviewTileCount(source.tileCount) ?? DEFAULT_PREVIEW_TILE_COUNT,
     tileRows: parsePreviewTileCount(source.tileRows ?? source.tileCount) ?? DEFAULT_PREVIEW_TILE_COUNT,
     colors: {
@@ -234,6 +235,7 @@ export function createResearchPreview(root, options = {}) {
     for (const line of gridLines) {
       setElementHidden(line, tiled);
       line.style.strokeWidth = String(state.grid.lineThickness);
+      line.style.stroke = state.gridColor ?? "";
     }
     setElementHidden(gridCursor, tiled);
     if (gridOutline instanceof SVGElement) {
@@ -281,6 +283,7 @@ export function createResearchPreview(root, options = {}) {
         line.setAttribute("vector-effect", "non-scaling-stroke");
         line.setAttribute("stroke-width", String(state.grid.lineThickness));
         line.style.strokeWidth = String(state.grid.lineThickness);
+        line.style.stroke = state.gridColor ?? "";
       }
       const tile = previewTileGeometry(state.x, state.y, state.tileCount, state.tileRows);
       for (const highlight of activeTiles) {

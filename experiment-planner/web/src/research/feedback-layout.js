@@ -1,6 +1,6 @@
 import { canonicalJson } from "./canonical.js";
 import { deriveFeedbackEnvelopeV1, resolveFeedbackEnvelopeV1 } from "./feedback-envelope.js";
-import { validateFeedbackContribution, validateFeedbackContributionV2 } from "./feedback-settings.js";
+import { validateFeedbackContribution, validateVersionedFeedbackContribution } from "./feedback-settings.js";
 
 export const FEEDBACK_ENVELOPE_V2_ALGORITHM = "feedback-envelope-v2";
 
@@ -10,7 +10,7 @@ export function resolveFeedbackEnvelopeV2(value, overlaySideCssPx) {
   if (!Number.isFinite(overlaySideCssPx) || overlaySideCssPx <= 0) {
     throw new RangeError("An explicit positive SVG viewport side in CSS pixels is required.");
   }
-  const configuration = validateFeedbackContributionV2(value);
+  const configuration = validateVersionedFeedbackContribution(value);
   const { visual, presentation, response, mappings } = configuration;
   const selected = { ...visual, gridEnabled: presentation.renderer === "grid", flubberEnabled: presentation.renderer === "flubber" };
   const legacy = deriveFeedbackEnvelopeV1({ visual: selected, mappings });
@@ -46,6 +46,6 @@ export function resolveFeedbackEnvelopeV2(value, overlaySideCssPx) {
 
 export function resolveFeedbackEnvelope(value, overlaySideCssPx) {
   const validated = validateFeedbackContribution(value);
-  return validated.version === 2 ? resolveFeedbackEnvelopeV2(validated, overlaySideCssPx)
+  return validated.version ? resolveFeedbackEnvelopeV2(validated, overlaySideCssPx)
     : resolveFeedbackEnvelopeV1(validated, overlaySideCssPx);
 }

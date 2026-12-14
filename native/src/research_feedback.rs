@@ -3,7 +3,7 @@ use crate::research_error::{CommandError, ResearchResult};
 use crate::research_experiment_package::deserialize_u32_integer;
 use serde::{Deserialize, Serialize};
 
-/// Complete Planner feedback authoring. It does not enable an acquisition adapter.
+/// Shared Planner feedback shape for P5 v2 and v3.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FeedbackContributionV2 {
@@ -15,6 +15,16 @@ pub struct FeedbackContributionV2 {
     pub mappings: FlubberMappingsV1,
     pub presentation: FeedbackPresentationV2,
     pub response: FeedbackResponseV2,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "read_grid_color"
+    )]
+    pub grid_color: Option<String>,
+}
+
+fn read_grid_color<'de, D: serde::Deserializer<'de>>(value: D) -> Result<Option<String>, D::Error> {
+    String::deserialize(value).map(Some)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -135,8 +145,22 @@ impl FeedbackContributionV2 {
     /// Normalizes only the unchanged legacy components just as their v1 readers do.
     /// Every successor field is explicit: never initialize or clamp while reading.
     pub fn normalize_and_validate(&mut self) -> ResearchResult<()> {
-        if self.schema != "affect-research-feedback" || self.version != 2 {
+        if self.schema != "affect-research-feedback"
+            || !matches!(
+                (self.version, self.grid_color.as_ref()),
+                (2, None) | (3, Some(_))
+            )
+        {
             return Err(invalid("Unsupported feedback settings schema or version."));
+        }
+        if let Some(color) = &mut self.grid_color {
+            if color.len() != 7
+                || !color.starts_with('#')
+                || !color[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
+            {
+                return Err(invalid("Grid color must be a six-digit hex color."));
+            }
+            color.make_ascii_lowercase();
         }
         self.input.normalize_and_validate()?;
         self.visual.normalize_and_validate()?;
@@ -326,6 +350,33 @@ mod tests {
                     .map_err(serde::de::Error::custom)
             })
             .is_ok()
+    }
+
+    #[test]
+    fn feedback_v3_grid_color_is_explicit_and_versioned() {
+        let legacy = fixture();
+        let old: FeedbackContributionV2 = serde_json::from_value(legacy.clone()).unwrap();
+        assert!(serde_json::to_value(old)
+            .unwrap()
+            .get("gridColor")
+            .is_none());
+        let mut colored = legacy;
+        colored["gridColor"] = json!("#6495ed");
+        assert!(!accepts(colored.clone()));
+        colored["version"] = json!(3);
+        let feedback: FeedbackContributionV2 = serde_json::from_value(colored.clone()).unwrap();
+        feedback.validate().unwrap();
+        assert_eq!(
+            serde_json::to_value(feedback).unwrap()["gridColor"],
+            colored["gridColor"]
+        );
+        for bad in [Value::Null, json!("red"), json!("#abc"), json!(123)] {
+            let mut invalid = colored.clone();
+            invalid["gridColor"] = bad;
+            assert!(!accepts(invalid));
+        }
+        colored.as_object_mut().unwrap().remove("gridColor");
+        assert!(!accepts(colored));
     }
     #[test]
     fn feedback_v2_shared_canonical_fixture_and_renderers() {

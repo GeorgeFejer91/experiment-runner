@@ -58,6 +58,7 @@ export function runnerMasterFeedbackState(feedback, x = 0, y = 0) {
     displayMode: feedback.presentation.renderer === "procedural-face" ? "face" : feedback.presentation.renderer,
     responseMode: feedback.response.mode, tileCount: feedback.response.grid.columns, tileRows: feedback.response.grid.rows,
     colorAnchorMode: feedback.presentation.colorAnchors,
+    gridColor: feedback.gridColor ?? null,
     colors: { ...feedback.visual.colors }, grid: { ...feedback.visual.grid },
     flubber: { ...feedback.visual.flubber, haloSizePercent: feedback.presentation.halo.widthPercent,
       haloGradient: feedback.presentation.halo.gradient, haloSteepness: feedback.presentation.halo.steepness },
