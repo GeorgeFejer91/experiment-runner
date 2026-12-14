@@ -145,3 +145,15 @@ authorization and the existing scientific contracts.
   based on `b6f58dc`, including earlier local compatibility changes. The
   rebuilt executable is local. The installed Runner remains on its previous
   build.
+
+## Flubber viewport transparency — 2026-12-14
+
+- [x] Made both Runner feedback viewport layers transparent when the renderer
+  shows Flubber. Headless Chrome verified current and legacy Flubber rendering,
+  and confirmed that Grid and procedural Face still use black viewport layers.
+  The screenshot check showed the colored backdrop through the viewport corner
+  while Flubber remained visible. Receipts and before/after screenshots are
+  under `.for-ai-local/flubber-transparency/`.
+- [x] All 275 Node tests and both frontend builds passed. The checks ran locally
+  on `codex/mp4-chrome-qualification` based on `8a7db3a` with pre-existing edits.
+  The installed Windows app has no verification for this change.
