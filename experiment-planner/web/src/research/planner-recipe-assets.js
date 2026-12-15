@@ -154,7 +154,7 @@ export async function parsePlannerRecipeV5(bytes, assets) {
     if (snapshot.relativePath !== ref.relativePath || typeof snapshot.sourceText !== "string") throw new TypeError("Questionnaire asset closure or order mismatch.");
     const data = encoder.encode(snapshot.sourceText);
     if (data.length !== ref.byteLength || await sha256Hex(data) !== ref.sha256) throw new TypeError(`Questionnaire asset is missing or changed: ${ref.questionnaireId}.`);
-    const json = readPlannerRecipeJsonBytes(data).value;
+    const json = readPlannerRecipeJsonBytes(data, { allowManifestWhitespace: false }).value;
     const definition = ref.format === "surveyjs" ? { ...ref.metadata, surveyJson: json } : json;
     if (definition.questionnaireId !== ref.questionnaireId || definition.language !== ref.language || definition.definitionSha256 !== ref.definitionSha256) throw new TypeError("Questionnaire reference and definition identity differ.");
     definitions.push(definition);
@@ -179,7 +179,7 @@ export async function parsePlannerRecipeV6(bytes, assets) {
     if (snapshot.relativePath !== ref.relativePath || typeof snapshot.sourceText !== "string") throw new TypeError("Questionnaire asset closure or order mismatch.");
     const data = encoder.encode(snapshot.sourceText);
     if (data.length !== ref.byteLength || await sha256Hex(data) !== ref.sha256) throw new TypeError(`Questionnaire asset is missing or changed: ${ref.questionnaireId}.`);
-    const json = readPlannerRecipeJsonBytes(data).value;
+    const json = readPlannerRecipeJsonBytes(data, { allowManifestWhitespace: false }).value;
     const definition = ref.format === "surveyjs" ? { ...ref.metadata, surveyJson: json } : json;
     if (definition.questionnaireId !== ref.questionnaireId || definition.language !== ref.language || definition.definitionSha256 !== ref.definitionSha256) throw new TypeError("Questionnaire reference and definition identity differ.");
     definitions.push(definition);

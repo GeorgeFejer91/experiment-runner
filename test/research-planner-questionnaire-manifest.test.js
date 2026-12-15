@@ -4,12 +4,12 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "nod
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
-import { canonicalJson, canonicalSha256 } from "../experiment-planner/web/src/research/canonical.js";
+import { canonicalJson, canonicalSha256, sha256Hex } from "../experiment-planner/web/src/research/canonical.js";
 import { parseSupportedPlannerRecipe, parsePlannerRecipeV4 } from "../experiment-planner/web/src/research/planner-recipe.js";
 import { externalizePlannerRecipe, parsePlannerRecipeV5, compilePlannerAssetDocument } from "../experiment-planner/web/src/research/planner-recipe-assets.js";
 import { plannerRecipeTransportText } from "../experiment-planner/web/src/research/planner-recipe-transport.js";
 import { preparePlannerRecipeReopen } from "../experiment-planner/web/src/research/planner-recipe-restore.js";
-import { resolveRunnerSelection } from "../experiment-runner/src/recipe.js";
+import { readRunnerRecipe, resolveRunnerSelection } from "../experiment-runner/src/recipe.js";
 import { informationFixture, frameRecords } from "./fixtures/runner-information-fixture.js";
 import { inspectInformationStream } from "../experiment-runner/src/information-stream.js";
 
@@ -103,8 +103,17 @@ test("master6 makes full-attempt affect acquisition explicit without changing qu
   assert.equal(saved.recipe.policy.acquisitionWindow, "fullAttempt");
   assert.equal(saved.recipe.integrity.algorithmVersion, "planner-questionnaire-assets-v2");
   assert.deepEqual(saved.resolvedRecipe.segments.P2.questionnaires.definitions, historical.recipe.segments.P2.questionnaires.definitions);
-  const reopened = await parseSupportedPlannerRecipe(encoder.encode(plannerRecipeTransportText(saved)));
-  const plan = await resolveRunnerSelection(reopened, "P001", ["both", "en"], reopened.recipe.segments.P3.variants[0].variantId);
+  const formatted = `${JSON.stringify(JSON.parse(saved.canonicalSourceText), null, 2)}\n`;
+  const reopened = await readRunnerRecipe(encoder.encode(formatted), saved.questionnaireAssets);
+  assert.equal(reopened.canonicalSourceText, formatted);
+  assert.equal(reopened.canonicalSourceByteSha256, await sha256Hex(formatted));
+  const transported = await readRunnerRecipe(encoder.encode(plannerRecipeTransportText(reopened)));
+  assert.deepEqual(transported, reopened);
+  const select = recipe => resolveRunnerSelection(recipe, "P001", ["both", "en"], recipe.recipe.segments.P3.variants[0].variantId);
+  const plan = await select(transported);
+  const compactPlan = await select(saved);
+  assert.deepEqual(plan.steps, compactPlan.steps);
+  assert.deepEqual(plan.selected, compactPlan.selected);
   assert.equal(plan.version, 6);
   assert.equal(plan.algorithmVersion, "master-sequence-v6");
   assert.equal(plan.selected.policy.version, 2);

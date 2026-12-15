@@ -332,9 +332,17 @@ impl PlannerRecipeV1 {
     }
 }
 
-/// Check resource bounds before recursive JSON deserialization. Comparing exact
-/// canonical bytes rejects duplicate keys even inside Value-dispatched owners.
 pub(crate) fn read_value(bytes: &[u8]) -> ResearchResult<Value> {
+    read_json(bytes, true)
+}
+
+pub(crate) fn read_compact_value(bytes: &[u8]) -> ResearchResult<Value> {
+    read_json(bytes, false)
+}
+
+/// Bound depth before deserializing. Comparing canonical tokens rejects
+/// duplicate keys even inside Value-dispatched owners.
+fn read_json(bytes: &[u8], allow_manifest_whitespace: bool) -> ResearchResult<Value> {
     if bytes.is_empty() {
         return Err(invalid("Recipe must contain nonempty UTF-8 JSON."));
     }
@@ -365,13 +373,46 @@ pub(crate) fn read_value(bytes: &[u8]) -> ResearchResult<Value> {
     let value: Value =
         serde_json::from_slice(bytes).map_err(|_| invalid("Recipe must contain strict JSON."))?;
     let mut canonical = canonical_json(&value, &[])?;
-    canonical.push(b'\n');
-    if canonical != bytes {
-        return Err(invalid(
-            "Recipe must use exact canonical JSON with one trailing LF.",
-        ));
+    if allow_manifest_whitespace
+        && value["schema"] == SCHEMA
+        && value["version"].as_u64() == Some(6)
+    {
+        if !matches_canonical_tokens(bytes, &canonical) {
+            return Err(invalid(
+                "A Planner version 6 manifest requires canonical JSON tokens.",
+            ));
+        }
+    } else {
+        canonical.push(b'\n');
+        if canonical != bytes {
+            return Err(invalid(
+                "Recipe must use exact canonical JSON with one trailing LF.",
+            ));
+        }
     }
     Ok(value)
+}
+
+fn matches_canonical_tokens(source: &[u8], canonical: &[u8]) -> bool {
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut tokens = canonical.iter();
+    for byte in source {
+        if !quoted && matches!(byte, b' ' | b'\t' | b'\r' | b'\n') {
+            continue;
+        }
+        if tokens.next() != Some(byte) {
+            return false;
+        }
+        if escaped {
+            escaped = false;
+        } else if quoted && *byte == b'\\' {
+            escaped = true;
+        } else if *byte == b'"' {
+            quoted = !quoted;
+        }
+    }
+    tokens.next().is_none()
 }
 
 pub fn parse_planner_recipe_bytes(bytes: &[u8]) -> ResearchResult<LoadedPlannerRecipe> {

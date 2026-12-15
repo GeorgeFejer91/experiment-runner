@@ -20,6 +20,12 @@ content, and R1 owns Runner intake/evidence seams. This compatibility map
 records supported generations and consumer gaps rather than duplicating the
 full amendment text.
 
+Desktop Runner accepts compact and indented version 6 manifests, including
+Ledger's two-space exports and files with LF or CRLF line endings. It ignores
+JSON whitespace outside strings when checking the canonical tokens. Content
+integrity is checked against canonical content, and Runner history remains
+keyed to the exact file bytes. Reformatting a file changes its file identity.
+
 File-size policy follows the [product authority](https://github.com/GeorgeFejer91/affect-tracker-research/blob/25a429024ace0074119c2a44fb4e661670f0e84d/for-ai/10-PRODUCT.md):
 arbitrary whole-file ceilings are no longer requirements. Historical implemented
 limits do not instruct agents to retain or reinstate them.

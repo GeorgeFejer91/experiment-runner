@@ -2,7 +2,7 @@
 //! master4 questionnaire content behind the portable asset manifest.
 use crate::research_contracts::{canonical_json, canonical_sha256};
 use crate::research_error::{CommandError, ResearchResult};
-use crate::research_planner_recipe::{read_value, RecipeIntegrityV1};
+use crate::research_planner_recipe::{read_compact_value, read_value, RecipeIntegrityV1};
 use crate::research_planner_recipe_policy::{PlannerRecipePolicyV1, PlannerRecipePolicyV2};
 use crate::research_planner_recipe_v4::PlannerRecipeV4;
 use crate::research_planner_recipe_v5::{QuestionnaireAssetReference, QuestionnaireAssetSnapshot};
@@ -141,7 +141,7 @@ impl PlannerRecipeV6 {
                     "Questionnaire asset is missing, changed, or out of order.",
                 ));
             }
-            let data = read_value(snapshot.source_text.as_bytes())?;
+            let data = read_compact_value(snapshot.source_text.as_bytes())?;
             let definition = if entry.format == "surveyjs" {
                 let mut value = entry.metadata.clone();
                 value["surveyJson"] = data;
@@ -233,6 +233,28 @@ mod tests {
         let mut bytes = canonical_json(&manifest, &[]).unwrap();
         bytes.push(b'\n');
         let parsed = PlannerRecipeV6::read(&bytes, recipe.assets.clone()).unwrap();
+        let canonical_value = read_value(&bytes).unwrap();
+        let pretty = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&canonical_value).unwrap()
+        );
+        for source in [&pretty, &pretty.replace('\n', "\r\n")] {
+            let loaded =
+                crate::research_planner_recipe_supported::parse_planner_recipe_asset_bytes_v6(
+                    source.as_bytes(),
+                    recipe.assets.clone(),
+                )
+                .unwrap();
+            assert_eq!(loaded.canonical_source_text, *source);
+            assert_eq!(
+                loaded.canonical_source_byte_sha256,
+                format!("{:x}", Sha256::digest(source.as_bytes()))
+            );
+        }
+        let duplicate = pretty.replace("\"version\": 6", "\"version\": 6, \"version\": 6");
+        assert!(PlannerRecipeV6::read(duplicate.as_bytes(), recipe.assets.clone()).is_err());
+        let changed = pretty.replace("\"fullAttempt\"", "\"activeVideoOnly\"");
+        assert!(PlannerRecipeV6::read(changed.as_bytes(), recipe.assets.clone()).is_err());
         assert_eq!(
             parsed.manifest.policy.acquisition_window,
             crate::research_planner_recipe_policy::AcquisitionWindowV1::FullAttempt

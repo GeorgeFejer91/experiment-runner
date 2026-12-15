@@ -13,7 +13,6 @@ export const MAX_PLANNER_RECIPE_CASES = 25_000;
 export const MAX_PLANNER_RECIPE_DEPTH = 64;
 const CORE_KEYS = ["schema", "version", "recipeId", "presentationTarget", "policy", "segments"];
 const HASH = /^[a-f0-9]{64}$/u;
-const encoder = new TextEncoder();
 
 export function exactRecipeObject(value, fields, label) {
   if (!value || typeof value !== "object" || Object.getPrototypeOf(value) !== Object.prototype
@@ -60,23 +59,39 @@ function assertDepth(text) {
   }
 }
 
+// Match the canonical tokens, including every space and escape inside strings.
+function matchesCanonicalTokens(source, canonical) {
+  let offset = 0, quoted = false, escaped = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index];
+    if (!quoted && " \t\r\n".includes(character)) continue;
+    if (character !== canonical[offset++]) return false;
+    if (escaped) escaped = false;
+    else if (quoted && character === "\\") escaped = true;
+    else if (character === '"') quoted = !quoted;
+  }
+  return offset === canonical.length;
+}
+
 /** Syntax/canonical transport check only. The public reader must additionally
  * validate every owner, cross-reference and reproduction hash before adoption. */
-export function readPlannerRecipeJsonBytes(input) {
+export function readPlannerRecipeJsonBytes(input, { allowManifestWhitespace = true } = {}) {
   if (!(input instanceof Uint8Array) || input.byteLength < 1) {
     throw new RangeError("A Planner recipe must contain nonempty UTF-8 JSON.");
   }
-  const bytes = input.slice();
-  const sourceText = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  const sourceText = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(input.slice());
   assertDepth(sourceText);
   const value = parseStrictJsonDocument(sourceText);
   assertPlannerRecipeJsonValue(value);
-  const canonicalSourceText = `${canonicalJson(value)}\n`;
-  const canonicalBytes = encoder.encode(canonicalSourceText);
-  if (canonicalBytes.byteLength !== bytes.byteLength || bytes.some((byte, index) => byte !== canonicalBytes[index])) {
+  const canonical = canonicalJson(value);
+  const allowsWhitespace = allowManifestWhitespace && value?.schema === PLANNER_RECIPE_SCHEMA && value.version === 6;
+  if (allowsWhitespace) {
+    if (!matchesCanonicalTokens(sourceText, canonical)) throw new TypeError("A Planner version 6 manifest requires canonical JSON tokens.");
+  } else if (sourceText !== `${canonical}\n`) {
     throw new TypeError("A Planner recipe requires exact canonical UTF-8 JSON with one trailing LF.");
   }
-  return { value, canonicalSourceText };
+  // Save receipts and unchanged copies bind the actual file bytes.
+  return { value, canonicalSourceText: sourceText };
 }
 
 /** Validate the complete root and inclusion choices before any domain work.

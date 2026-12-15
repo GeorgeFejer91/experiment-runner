@@ -2,7 +2,7 @@
 //! master4 semantic projection; the manifest hash binds paths and exact assets.
 use crate::research_contracts::{canonical_json, canonical_sha256, validate_sha256};
 use crate::research_error::{CommandError, ResearchResult};
-use crate::research_planner_recipe::{read_value, RecipeIntegrityV1};
+use crate::research_planner_recipe::{read_compact_value, read_value, RecipeIntegrityV1};
 use crate::research_planner_recipe_policy::PlannerRecipePolicyV1;
 use crate::research_planner_recipe_v4::PlannerRecipeV4;
 use serde::{Deserialize, Serialize, Serializer};
@@ -313,7 +313,7 @@ impl PlannerRecipeV5 {
                     "Questionnaire asset is missing, changed, or out of order.",
                 ));
             }
-            let data = read_value(snapshot.source_text.as_bytes())?;
+            let data = read_compact_value(snapshot.source_text.as_bytes())?;
             let definition = if entry.format == "surveyjs" {
                 let mut value = entry.metadata.clone();
                 value["surveyJson"] = data;
