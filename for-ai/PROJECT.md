@@ -212,3 +212,27 @@ setting. The verification covered rendering and synthetic workflow behavior.
 
 The next desktop qualification is rendering the exact recipe in the installed
 Runner's nonrecording validation view. The branch and installer are local.
+
+## Formatted Planner recipe JSON — 2026-12-15
+
+- [x] Desktop Runner accepts JSON whitespace between the canonical tokens of
+  version 6 manifests. Loaded receipts retain the exact source text and byte
+  SHA-256. The manifest, segments and questionnaire assets still pass their
+  existing integrity checks.
+- [x] All 275 Node tests, the SurveyJS checks and browser build passed.
+  The Runner plan checks produced identical selected content and steps for
+  the compact and indented forms. The previous installed Runner loaded a
+  compact control written from the same synthetic Ledger export.
+- [x] The locked Windows x64 build and Runner frontend boundary check passed.
+  Setup exited 0 and its SHA-256 begins `5AD756B7900FFAC1`. Installed
+  `0.4.0-alpha.1` matched the release executable apart from Tauri's three-byte
+  NSIS marker. The build used the checkout's existing local changes.
+- [x] The installed Runner loaded the exact 409-line export from the installed
+  Ledger, its compact form and its CRLF form in isolated profiles. The native
+  planning command produced the same selected content and one ordered stimulus
+  step for every file. Each receipt matched the file's byte SHA-256.
+- [x] Normal Runner launch from the Start menu responded and enabled Load
+  after restoring the prior launcher state. Runner remained open.
+
+The compatibility change is local on `codex/mp4-chrome-qualification` at
+`7a0e5d7`. Detailed evidence is under `.for-ai-local/recipe-json-format/`.
