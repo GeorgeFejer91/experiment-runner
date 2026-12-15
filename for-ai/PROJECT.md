@@ -200,5 +200,15 @@ are under `.for-ai-local/affect-grid-color/` in Runner and Ledger.
 The checks ran locally on `codex/mp4-chrome-qualification` based on `2cd4d16`
 with pre-existing edits, including support for the supplied 75 ms repeat
 setting. The verification covered rendering and synthetic workflow behavior.
-The next desktop check is to install this package and open the exact recipe
-in the nonrecording validation view. The branch and installer are local.
+
+- [x] Installed the verified x64 package on request. Setup exited 0 and
+  Windows registered version `0.4.0-alpha.1`. The executable matched the
+  release payload after the expected NSIS marker patch. Its installed SHA-256
+  starts `1d8218beee23`.
+- [x] Launched from the Start menu shortcut on the Windows desktop. The
+  installed process and WebView were visible and responding. A follow-up
+  check found the launcher with **Load new experiment** enabled. Install and
+  launch receipts are under `.for-ai-local/affect-grid-parity-exact/`.
+
+The next desktop qualification is rendering the exact recipe in the installed
+Runner's nonrecording validation view. The branch and installer are local.
