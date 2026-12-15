@@ -76,8 +76,9 @@ html, body { min-width: 0; margin: 0; }
 .runner-html-video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
 .runner-presentation .run-feedback-stage { min-width: 0; min-height: 0; position: relative; background: #000; border: 0; }
 .runner-presentation .research-preview-stage { min-height: 0; height: 100%; background: #000; border: 0; border-radius: 0; }
-.runner-presentation .run-feedback-stage:has([data-preview-flubber]:not([hidden])),
-.runner-presentation .research-preview-stage:has([data-preview-flubber]:not([hidden])) {
+.runner-presentation :is(.run-feedback-stage, .research-preview-stage):has(
+  :is([data-preview-flubber], [data-preview-grid-quadrants]):not([hidden])
+) {
   background: transparent;
 }
 .runner-presentation .run-stage.runner-master-layout { display: block; position: relative; }

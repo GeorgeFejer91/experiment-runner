@@ -2355,6 +2355,13 @@ tbody tr:last-child td {
   border-radius: 4px;
 }
 
+[data-preview-grid]:has([data-preview-grid-quadrants]:not([hidden])) {
+  /* Keep the complete perimeter stroke inside the feedback box. */
+  padding: min(var(--grid-stroke-inset, 0px), 40%);
+  overflow: visible;
+  clip-path: inset(0);
+}
+
 .preview-grid-lines,
 .preview-grid-outline {
   vector-effect: non-scaling-stroke;
@@ -2366,6 +2373,12 @@ tbody tr:last-child td {
   fill: var(--cursor-color, #ffffff);
   stroke: #111310;
   stroke-width: 1.5;
+}
+
+[data-preview-grid-quadrants]:not([hidden]) ~ .preview-grid-cursor {
+  stroke: var(--outline-color, #f8fafc);
+  stroke-width: var(--grid-cursor-outline-width, 0px);
+  paint-order: stroke;
 }
 
 .preview-flubber {

@@ -17,9 +17,8 @@ Photoatlas, camera, participant-image or inference feature is restored.
 
 Ledger saves a custom Grid color as the required `gridColor` field in P5 v3.
 It is a lowercase six-digit hex color. Runner applies it to the Affect Grid
-guides in Continuous mode and the tile lines in Stepwise mode. The rest of the
-feedback contribution uses the v2 fields and semantics. The v2 recipe shape
-and its rendered colors remain supported.
+perimeter and center axes in both response modes. P5 v2 uses white lines.
+The rest of the feedback contribution uses the v2 fields and semantics.
 
 ## Ownership and fields
 
@@ -38,7 +37,7 @@ successor fields into a legacy document.
 | Show Halo | `visual.flubber.showHalo` | Boolean |
 | Halo width | `presentation.halo.widthPercent` | Finite 0–10,000%; multiplier of `max(1, 3 × outlineThickness)` CSS px. Zero hides the halo. Invalid values block capture rather than silently clamping |
 | Fade halo outward / steepness | `presentation.halo.gradient`, `.steepness` | Boolean; finite gamma exponent 0.1–10. Width is independent of falloff |
-| Grid line / outline / cursor | `visual.grid` | Line 0.25–20 CSS px; outline Boolean and 0–20 CSS px; cursor radius 2–100 units of the 100-unit grid viewBox. Stepwise output uses the active tile instead of a cursor |
+| Grid line / outline / cursor | `visual.grid` | Line 0.25–20 CSS px, optional outline 0–20 CSS px, and cursor radius 2–100 units of the 100-unit grid viewBox. Continuous and Stepwise use the same transparent four-quadrant display. |
 | Four anchor colors; idle / outline / halo / cursor colors | `visual.colors` | Eight literal six-digit hex colors, normalized to lowercase by the retained reader |
 | Axes / Corners | `presentation.colorAnchors` | `axes` or `corners`. Corners map up→upper-left, right→upper-right, down→lower-right, left→lower-left |
 | Applied custom labels in each placement | `presentation.labels.axes`, `.corners` | Each has exactly up/right/down/left; 1–48 UTF-16 units of well-formed display text, no control characters or surrounding whitespace. Labels never rename valence/arousal coordinates |
@@ -146,12 +145,13 @@ accepted. Existing `feedback-envelope-v1` remains unchanged.
 The Flubber bound reuses the proven all-phase/all-mapping path maximum. It adds
 the full width-dependent non-scaling halo/outline miter allowance. With gradient
 enabled, it also covers the exact finite SVG filter region (three times the
-geometric half extent); no Gaussian-tail threshold is called a maximum. Grid
-includes edge cursors, or contained active tiles plus CSS-pixel line/outline
-padding. Procedural Face includes every feature and scaled stroke within its
-200-unit viewBox. Hidden feedback contributes zero paint. These conservative
-bounds can reject a tight layout; they never infer physical calibration or use
-the current animation phase as the maximum.
+geometric half extent); no Gaussian-tail threshold is called a maximum. The
+versioned grid bound includes the edge cursor allowance for Continuous and
+the square plus CSS-pixel line padding for Stepwise. Runner clips its quadrant
+display to the authored square. Procedural Face includes every feature and
+scaled stroke within its 200-unit viewBox. Hidden feedback contributes zero
+paint. These conservative bounds can reject a tight layout. They neither infer
+physical calibration nor use the current animation phase as the maximum.
 
 Rust `research_feedback::FeedbackContributionV2` provides `normalize_and_validate`
 and canonical `validate`; `resolve_feedback_envelope_v2` mirrors the full JS bound

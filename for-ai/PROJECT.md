@@ -177,3 +177,28 @@ authorization and the existing scientific contracts.
 Runner code is local on `codex/mp4-chrome-qualification` at `ac99aad`.
 The installed build included the checkout's existing local changes. Receipts
 are under `.for-ai-local/affect-grid-color/` in Runner and Ledger.
+
+## Affect Grid parity with Planner Ledger — 2026-12-15
+
+- [x] Reused Ledger's transparent perimeter and center axes for both modes
+  of the current Grid renderer. The cursor follows the response, including
+  discrete Stepwise positions. Saved line and cursor styling still apply.
+- [x] Chrome and Edge rendered the exact supplied Master6 recipe, SHA-256
+  starting `f76553c574a4`. The focused regression rejected the previous
+  renderer and passed both modes, the P5 v2 white default, and the optional
+  outline behavior. Sampled screenshot pixels confirmed the backdrop shows
+  through. Evidence is under `.for-ai-local/affect-grid-parity-*`.
+- [x] All 275 Node tests, both frontend builds, 73 synthetic Master6 validation
+  checks, and 39 synthetic validation traversal checks passed. The older
+  standalone master UI script stopped at questionnaire setup before reaching
+  video in both the baseline and updated checkout.
+- [x] Built the unsigned Windows x64 NSIS package locally. Installer SHA-256
+  starts `cc411f853440`, and the release executable embeds the verified CSS
+  and JavaScript. The build log, receipt and installer are under
+  `.for-ai-local/affect-grid-parity-exact/`.
+
+The checks ran locally on `codex/mp4-chrome-qualification` based on `2cd4d16`
+with pre-existing edits, including support for the supplied 75 ms repeat
+setting. The verification covered rendering and synthetic workflow behavior.
+The next desktop check is to install this package and open the exact recipe
+in the nonrecording validation view. The branch and installer are local.

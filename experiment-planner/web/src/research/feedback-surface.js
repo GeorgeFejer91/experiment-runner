@@ -1,3 +1,5 @@
+const QUADRANT_PATH = "M0 0H100V100H0ZM50 0V100M0 50H100";
+
 /** Shared render-only SVG surface; no authoring, input or acquisition authority. */
 export function previewOverlayMarkup({ includeFace = false } = {}) {
   const faceMarkup = includeFace ? `
@@ -21,7 +23,6 @@ export function previewOverlayMarkup({ includeFace = false } = {}) {
     >
       <canvas class="preview-grid-canvas" data-preview-grid-canvas aria-hidden="true"></canvas>
       <svg data-preview-grid viewBox="0 0 100 100" aria-hidden="true" focusable="false">
-        ${includeFace ? '<path data-preview-tile-lines class="preview-tile-lines" fill="none" stroke="#f4f2ea" hidden></path><g data-preview-active-tile class="preview-active-tile" hidden><rect data-preview-tile-edge="contrast" class="preview-tile-contrast" fill="none" stroke="#111310" stroke-width="2"></rect><rect data-preview-tile-edge="highlight" class="preview-tile-highlight" fill="none" stroke="#ffffff" stroke-width="1"></rect></g>' : ""}
         <line data-preview-grid-line class="preview-grid-lines" x1="25" y1="0" x2="25" y2="100"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="50" y1="0" x2="50" y2="100"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="75" y1="0" x2="75" y2="100"></line>
@@ -29,6 +30,10 @@ export function previewOverlayMarkup({ includeFace = false } = {}) {
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="50" x2="100" y2="50"></line>
         <line data-preview-grid-line class="preview-grid-lines" x1="0" y1="75" x2="100" y2="75"></line>
         <rect data-preview-grid-outline class="preview-grid-outline" x="0.5" y="0.5" width="99" height="99" fill="none"></rect>
+        <g data-preview-grid-quadrants fill="none" hidden>
+          <path data-preview-quadrant-outline d="${QUADRANT_PATH}" vector-effect="non-scaling-stroke"></path>
+          <path data-preview-quadrant-lines d="${QUADRANT_PATH}" vector-effect="non-scaling-stroke"></path>
+        </g>
         <circle data-preview-grid-cursor class="preview-grid-cursor" cx="50" cy="50" r="4"></circle>
       </svg>
       <svg data-preview-flubber class="preview-flubber" viewBox="-1.62 -1.62 3.24 3.24" aria-hidden="true" focusable="false">

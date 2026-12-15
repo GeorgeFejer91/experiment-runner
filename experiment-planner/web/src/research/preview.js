@@ -145,6 +145,9 @@ export function createResearchPreview(root, options = {}) {
   const gridSvg = stage.querySelector("[data-preview-grid]");
   const gridLines = [...stage.querySelectorAll("[data-preview-grid-line]")];
   const gridOutline = stage.querySelector("[data-preview-grid-outline]");
+  const gridQuadrants = stage.querySelector("[data-preview-grid-quadrants]");
+  const quadrantLines = stage.querySelector("[data-preview-quadrant-lines]");
+  const quadrantOutline = stage.querySelector("[data-preview-quadrant-outline]");
   const gridCursor = stage.querySelector("[data-preview-grid-cursor]");
   const flubberSvg = stage.querySelector("[data-preview-flubber]");
   const flubberBase = stage.querySelector("[data-preview-flubber-base]");
@@ -205,19 +208,20 @@ export function createResearchPreview(root, options = {}) {
   }
 
   function renderStatic() {
-    const fingerprint = `${state.colorAnchorMode}:${state.colors.up}:${state.colors.down}:${state.colors.left}:${state.colors.right}`;
+    const outputMode = studio ? state.displayMode : "legacy";
+    const showColorField = outputMode === "legacy" && state.gridVisible;
+    const showQuadrants = outputMode === "grid";
+    const fingerprint = `${showColorField}:${state.colorAnchorMode}:${state.colors.up}:${state.colors.down}:${state.colors.left}:${state.colors.right}`;
     if (fingerprint !== paletteFingerprint) {
       paletteFingerprint = fingerprint;
-      drawAffectField(gridCanvas, state.colors, studio ? state.colorAnchorMode : "axes");
+      if (showColorField) drawAffectField(gridCanvas, state.colors, studio ? state.colorAnchorMode : "axes");
       if (controlCanvas instanceof HTMLCanvasElement) drawAffectField(controlCanvas, state.colors, state.colorAnchorMode);
     }
 
-    const outputMode = studio ? state.displayMode : "legacy";
-    const gridVisible = outputMode === "grid" || (outputMode === "legacy" && state.gridVisible);
     const flubberVisible = outputMode === "flubber" || (outputMode === "legacy" && state.flubberVisible);
     const faceVisible = outputMode === "face";
     const tiled = studio && state.responseMode === "stepwise";
-    overlay.hidden = state.hideFeedback || (!gridVisible && !flubberVisible && !faceVisible);
+    overlay.hidden = state.hideFeedback || (!showColorField && !showQuadrants && !flubberVisible && !faceVisible);
     overlay.dataset.locked = String(state.lockPosition);
     overlay.style.setProperty("--overlay-left", `${state.position.x * 100}%`);
     overlay.style.setProperty("--overlay-top", `${state.position.y * 100}%`);
@@ -228,19 +232,29 @@ export function createResearchPreview(root, options = {}) {
     overlay.style.setProperty("--cursor-color", state.colors.cursor);
     stage.style.setProperty("--cursor-color", state.colors.cursor);
 
-    setElementHidden(gridCanvas, !gridVisible);
-    setElementHidden(gridSvg, !gridVisible);
+    setElementHidden(gridCanvas, !showColorField);
+    setElementHidden(gridSvg, !showColorField && !showQuadrants);
     setElementHidden(flubberSvg, !flubberVisible);
     setElementHidden(faceSvg, !faceVisible);
     for (const line of gridLines) {
-      setElementHidden(line, tiled);
+      setElementHidden(line, !showColorField);
       line.style.strokeWidth = String(state.grid.lineThickness);
-      line.style.stroke = state.gridColor ?? "";
     }
-    setElementHidden(gridCursor, tiled);
     if (gridOutline instanceof SVGElement) {
-      setElementHidden(gridOutline, !state.grid.showOutline);
+      setElementHidden(gridOutline, !showColorField || !state.grid.showOutline);
       gridOutline.style.strokeWidth = String(state.grid.outlineThickness);
+    }
+    setElementHidden(gridQuadrants, !showQuadrants);
+    if (showQuadrants) {
+      const { lineThickness, showOutline, outlineThickness } = state.grid;
+      const outline = showOutline ? outlineThickness : 0;
+      quadrantLines?.setAttribute("stroke", state.gridColor ?? "#ffffff");
+      quadrantLines?.setAttribute("stroke-width", String(lineThickness));
+      setElementHidden(quadrantOutline, outline === 0);
+      quadrantOutline?.setAttribute("stroke", state.colors.outline);
+      quadrantOutline?.setAttribute("stroke-width", String(lineThickness + outline * 2));
+      gridSvg.style.setProperty("--grid-stroke-inset", `${lineThickness / 2 + outline}px`);
+      gridSvg.style.setProperty("--grid-cursor-outline-width", `${outline * 2}px`);
     }
     gridCursor.setAttribute("cx", String(((state.x + 1) / 2) * 100));
     gridCursor.setAttribute("cy", String((1 - (state.y + 1) / 2) * 100));
@@ -269,7 +283,7 @@ export function createResearchPreview(root, options = {}) {
       controlCursor.setAttribute("cy", String((1 - (state.y + 1) / 2) * 100));
     }
 
-    if (studio) {
+    if (studio && (tileLines.length || activeTiles.length || tileStatus)) {
       const dimensions = `${state.tileCount}:${state.tileRows}`;
       if (tiled && renderedTileCount !== dimensions) {
         const path = previewTileLines(state.tileCount, state.tileRows);
@@ -283,7 +297,6 @@ export function createResearchPreview(root, options = {}) {
         line.setAttribute("vector-effect", "non-scaling-stroke");
         line.setAttribute("stroke-width", String(state.grid.lineThickness));
         line.style.strokeWidth = String(state.grid.lineThickness);
-        line.style.stroke = state.gridColor ?? "";
       }
       const tile = previewTileGeometry(state.x, state.y, state.tileCount, state.tileRows);
       for (const highlight of activeTiles) {
