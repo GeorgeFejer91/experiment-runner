@@ -165,6 +165,9 @@ try{
             }
         }
         if(($view -match 'Recipe feedback|Video|Session controls') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.1){
+            if($view -match '(2D Grid|Responsive Face|Classic Flubber) design preview'){
+                Add-Content -Path renderer.txt -Value $Matches[1]
+            }
             $box=$win.Current.BoundingRectangle
             if([Pointer]::GetForegroundWindow() -ne $p.MainWindowHandle){throw 'Lost focus'}
             $frame=[Pointer]::Observe($box.Width,$box.Height)

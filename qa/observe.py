@@ -70,7 +70,12 @@ for suffix,sep in [('csv',','),('tsv','\t')]:
         assert len(data)==len(samples)
         assert all(int(x['sequence'])==y['sequence'] and x['phase']==y['phase'] and float(x['valence'])==y['valence'] and x['recipeSourceByteSha256']==digest for x,y in zip(data,samples))
 recorded,_=pyxdf.load_xdf(str(one('*.xdf')),synchronize_clocks=False,dejitter_timestamps=False)
-receipt={'sha256':digest,'plan':samples[0]['planIdentitySha256'],'events':[k for k in kinds if k!='timingGap'],'timingGaps':kinds.count('timingGap'),'missedSlots':sum(x['missedSlotsBefore'] for x in samples),'observedHzIncludingPause':(len(samples)-1)*1000/elapsed,'steps':[s['entryId'] for s in plan['steps']],'selector':plan['selector'],'frames':Path('frames.txt').read_text().splitlines(),'installedBinary':hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest(),'phases':phases,'samples':len(samples),'inputEdges':len(inputs),'responses':len(responses),'xdf':{},'live':{k:len(v) for k,v in observed.items()}}
+renderer=selected['feedback']['presentation']['renderer']
+print('Renderer',renderer,flush=True)
+label={'flubber':'Classic Flubber','grid':'2D Grid','procedural-face':'Responsive Face'}[renderer]
+assert set(Path('renderer.txt').read_text().splitlines())=={label}
+assert {e['entryId'] for e in events if e['eventType']=='videoStart'}=={i['entryId'] for i in inputs}
+receipt={'renderer':renderer,'sha256':digest,'plan':samples[0]['planIdentitySha256'],'events':[k for k in kinds if k!='timingGap'],'timingGaps':kinds.count('timingGap'),'missedSlots':sum(x['missedSlotsBefore'] for x in samples),'observedHzIncludingPause':(len(samples)-1)*1000/elapsed,'steps':[s['entryId'] for s in plan['steps']],'selector':plan['selector'],'frames':Path('frames.txt').read_text().splitlines(),'installedBinary':hashlib.sha256(Path(sys.argv[1]).read_bytes()).hexdigest(),'phases':phases,'samples':len(samples),'inputEdges':len(inputs),'responses':len(responses),'xdf':{},'live':{k:len(v) for k,v in observed.items()}}
 for stream in recorded:
     name=stream['info']['name'][0]
     stamps=stream['time_stamps']

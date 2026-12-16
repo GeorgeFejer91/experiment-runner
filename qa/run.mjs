@@ -8,9 +8,15 @@ if(process.env.RUNNER_ENVIRONMENT!=='github-hosted') throw Error('Disposable CI 
 const exe=process.argv[2],vlc=exe.endsWith('vlc-experiment.exe');
 const root=dirname(exe), folder=join(process.env.RUNNER_TEMP,'workspace'), file=join(folder,'ledger.json');
 await cp(resolve('qa/study'),folder,{recursive:true});
+const renderer=process.env.RENDERER || 'grid';
+const digests={grid:'c7c351c600097a937fddacf2e121455c15a45cfc53e89a4e0319f807a03becca',
+  flubber:'3316b330639e3259e40541d05875ba4ae63b8056a7a5792f3f980c8d8e8e7126',
+  'procedural-face':'680c085e922ff8bfb02c8096003464d319cac30d128984bfc92910a4878b7c3c'};
+assert.ok(Object.hasOwn(digests,renderer));
+if(renderer!=='grid') await cp(resolve('qa',renderer+'.json'),file);
 const hash=async p=>createHash('sha256').update(await readFile(p)).digest('hex');
 const digest=await hash(file);
-assert.equal(digest,'c7c351c600097a937fddacf2e121455c15a45cfc53e89a4e0319f807a03becca');
+assert.equal(digest,digests[renderer]);
 await writeFile('study-path.txt',folder); console.log('Study',digest,'installed',await hash(exe));
 if (process.env.REJECT_STUDY) {
   const movie=join(folder,'assets/stimuli/session_a/clip.mp4');
