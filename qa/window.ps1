@@ -65,6 +65,10 @@ try{
     $variant=Wait-RunnerControl 'runner-variant-button'
     if($variant.Current.Name -notmatch 'Repeated and interval edges'){throw 'Wrong selection'}
     Write-Host $variant.Current.Name
+    Invoke-RunnerClick 'runner-settings'
+    Invoke-RunnerClick 'runner-record-start'
+    $null=Wait-RunnerControl 'runner-record-stop'
+    Close-RunnerDialog
     Invoke-RunnerClick 'runner-launch'
     Invoke-RunnerClick '=Study languages'
     Invoke-RunnerClick '=en'
@@ -72,30 +76,34 @@ try{
     Start-Sleep 2
     Show-RunnerView
     Invoke-RunnerClick 'runner-preparation-settings'
-    Invoke-RunnerClick 'runner-record-start'
-    $null=Wait-RunnerControl 'runner-record-stop'
     Invoke-RunnerClick 'runner-test'
     & "$PSScriptRoot/key.ps1" -Target $Target -Keys '38,39,40,37'
     Start-Sleep 1
     Show-RunnerView
     Close-RunnerDialog
     Invoke-RunnerClick 'runner-prepare'
-    $until=(Get-Date).AddSeconds(90)
+    $until=(Get-Date).AddSeconds(55)
     $forms=0;$paused=$false;$lastTap=(Get-Date).AddSeconds(-15);$last=''
     while((Get-Date) -lt $until){
         $elements=$win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
         $labels=@($elements|ForEach-Object {$_.Current.Name}|Where-Object {$_})
         $view=($labels -join ' | ')
         if($view -ne $last){Write-Host $view.Substring(0,[Math]::Min(390,$view.Length));$last=$view}
+        if($forms -gt 3){throw "Repeated navigation"}
         if($view -match 'Run complete|attempt completed|experiment complete|Session complete|Thank you|Experiment finished' -or ($forms -ge 3 -and (Get-RunnerNode 'runner-launch'))){break}
         if($view -match 'Fictitious survey|Provide details|Details angeben'){
+            if($view -match '0 / 1 answered'){
+                Invoke-RunnerClick '=No'
+                Show-RunnerView
+                continue
+            }
             $button=$elements | Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -match '^(Complete|Finish|Next|Done|Submit)$'}| Select-Object -First 1
             if($button){
                 Invoke-ClickNode $button
                 $forms++;Start-Sleep -Milliseconds 650;continue
             }
         }
-        if(($view -match 'Recipe feedback|Video') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.8){
+        if(($view -match 'Recipe feedback|Video|Session controls') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.8){
             & "$PSScriptRoot/key.ps1" -Target $Target -Keys '39'
             $lastTap=Get-Date
             if(!$paused){
