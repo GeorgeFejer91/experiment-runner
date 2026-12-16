@@ -1,0 +1,62 @@
+name: Windows Runner installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/ledger-release-040]
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    env:
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '8'
+      CARGO_BUILD_JOBS: '3'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa
+        with:
+          version: '11.25.0'
+      - run: pnpm install --frozen-lockfile
+      - name: Build locked desktop app and NSIS installer
+        shell: pwsh
+        run: |
+          $cfg = Join-Path $env:RUNNER_TEMP 'bundle.json'
+          '{"bundle":{"active":true,"targets":["nsis"],"windows":{"nsis":{"installMode":"currentUser"}}}}' | Set-Content $cfg -Encoding utf8NoBOM
+          node node_modules/@tauri-apps/cli/tauri.js build --config $cfg --features runner-bin --bundles nsis --no-sign --ci -- --locked
+      - name: Fresh install, launch, close and uninstall on disposable Windows host
+        shell: pwsh
+        run: |
+          $setup = @(Get-ChildItem 'native/target/release/bundle/nsis/*-setup.exe')
+          if ($setup.Count -ne 1) {throw 'Expected one installer'}
+          $app = Join-Path $env:LOCALAPPDATA 'Experiment Runner'
+          if (Test-Path $app) {throw 'Require a fresh account'}
+          $install = Start-Process $setup[0].FullName '/S' -Wait -PassThru -WindowStyle Hidden
+          if ($install.ExitCode) {throw 'Install failed'}
+          $exe = Join-Path $app 'affect-runner.exe'
+          $process = Start-Process $exe -PassThru
+          for ($i=0; $i -lt 60 -and !$process.MainWindowHandle; $i++) {
+            Start-Sleep 1
+            $process.Refresh()
+            if ($process.HasExited) {throw "Early exit $($process.ExitCode)"}
+          }
+          Start-Sleep 4
+          $process.Refresh()
+          if (!$process.Responding -or !$process.MainWindowHandle -or $process.MainWindowTitle -notmatch 'Experiment Runner') {throw 'Launcher unavailable'}
+          $receipt = @{source=$env:GITHUB_SHA; title=$process.MainWindowTitle; installer=(Get-FileHash $setup[0].FullName).Hash; installedBinary=(Get-FileHash $exe).Hash}
+          if (!$process.CloseMainWindow() -or !$process.WaitForExit(30000)) {throw 'Clean close failed'}
+          $uninstall = Start-Process (Join-Path $app 'uninstall.exe') '/S' -Wait -PassThru -WindowStyle Hidden
+          for ($i=0; $i -lt 30 -and (Test-Path $exe); $i++) {Start-Sleep 1}
+          if ($uninstall.ExitCode -or (Test-Path $exe)) {throw 'Removal failed'}
+          $receipt | ConvertTo-Json | Set-Content native/target/release/bundle/nsis/installed.json -Encoding utf8NoBOM
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: experiment-runner-windows
+          path: |
+            native/target/release/bundle/nsis/*-setup.exe
+            native/target/release/bundle/nsis/installed.json
+          compression-level: 0
