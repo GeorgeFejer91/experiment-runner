@@ -14,6 +14,25 @@ public class Pointer {
  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hwnd);
+ [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hwnd,IntPtr hdc);
+ [DllImport("gdi32.dll")] public static extern int GetPixel(IntPtr dc,int x,int y);
+ public static string Observe(int w,int h) {
+   IntPtr dc=GetDC(IntPtr.Zero);
+   try {
+     int x=w/2,y=(int)(h*0.3);
+     int c=GetPixel(dc,x,y);
+     bool red=(c&255)>160 && ((c>>16)&255)<70;
+     bool blue=(c&255)<70 && ((c>>16)&255)>160;
+     if(!red && !blue)return "no video "+c;
+     int l=x,r=x,t=y,b=y;
+     while(l>0 && GetPixel(dc,l-1,y)==c)l--;
+     while(r<w-1 && GetPixel(dc,r+1,y)==c)r++;
+     while(t>0 && GetPixel(dc,x,t-1)==c)t--;
+     while(b<h-1 && GetPixel(dc,x,b+1)==c)b++;
+     return (red?"red":"blue")+" "+(r-l+1)+"x"+(b-t+1)+" at "+l+","+t;
+   }finally{ ReleaseDC(IntPtr.Zero,dc); }
+ }
  [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint button,UIntPtr extra);
 }
 '@
@@ -104,10 +123,17 @@ try{
             }
         }
         if(($view -match 'Recipe feedback|Video|Session controls') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.8){
+            $box=$win.Current.BoundingRectangle
+            if([Pointer]::GetForegroundWindow() -ne $p.MainWindowHandle){throw 'Lost focus'}
+            $frame=[Pointer]::Observe($box.Width,$box.Height)
+            Write-Host "Frame observed $frame in $box"
+            Add-Content -Path frames.txt -Value "$frame in $box"
+            if($frame.StartsWith('no video')){ Start-Sleep -Milliseconds 250;continue }
             & "$PSScriptRoot/key.ps1" -Target $Target -Keys '39'
             $lastTap=Get-Date
             if(!$paused){
-                Invoke-RunnerClick 'runner-session-menu'
+                & "$PSScriptRoot/key.ps1" -Target $Target -Keys '27'
+                Show-RunnerView
                 Invoke-RunnerClick 'runner-pause'
                 Start-Sleep -Milliseconds 500
                 Invoke-RunnerClick 'runner-pause'
