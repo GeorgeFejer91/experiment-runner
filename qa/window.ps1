@@ -17,8 +17,15 @@ public class Pointer {
  [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr hwnd);
  [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr hwnd,IntPtr hdc);
  [DllImport("gdi32.dll")] public static extern int GetPixel(IntPtr dc,int x,int y);
+ [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
+ [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleBitmap(IntPtr dc,int w,int h);
+ [DllImport("gdi32.dll")] public static extern IntPtr SelectObject(IntPtr dc,IntPtr obj);
+ [DllImport("gdi32.dll")] public static extern bool DeleteObject(IntPtr obj);
+ [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
+ [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr dest,int x,int y,int w,int h,IntPtr source,int sx,int sy,uint op);
  public static string Observe(int w,int h) {
-   IntPtr dc=GetDC(IntPtr.Zero);
+   IntPtr src=GetDC(IntPtr.Zero),dc=CreateCompatibleDC(src),bmp=CreateCompatibleBitmap(src,w,h),orig=SelectObject(dc,bmp);
+   BitBlt(dc,0,0,w,h,src,0,0,0xCC0020);
    try {
      int x=w/2,y=(int)(h*0.3);
      int c=GetPixel(dc,x,y);
@@ -31,7 +38,7 @@ public class Pointer {
      while(t>0 && GetPixel(dc,x,t-1)==c)t--;
      while(b<h-1 && GetPixel(dc,x,b+1)==c)b++;
      return (red?"red":"blue")+" "+(r-l+1)+"x"+(b-t+1)+" at "+l+","+t;
-   }finally{ ReleaseDC(IntPtr.Zero,dc); }
+   }finally{ SelectObject(dc,orig);DeleteObject(bmp);DeleteDC(dc);ReleaseDC(IntPtr.Zero,src); }
  }
  [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint button,UIntPtr extra);
 }
@@ -122,7 +129,7 @@ try{
                 $forms++;Start-Sleep -Milliseconds 650;continue
             }
         }
-        if(($view -match 'Recipe feedback|Video|Session controls') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.8){
+        if(($view -match 'Recipe feedback|Video|Session controls') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.1){
             $box=$win.Current.BoundingRectangle
             if([Pointer]::GetForegroundWindow() -ne $p.MainWindowHandle){throw 'Lost focus'}
             $frame=[Pointer]::Observe($box.Width,$box.Height)
