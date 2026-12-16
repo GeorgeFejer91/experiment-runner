@@ -494,7 +494,7 @@ The compatibility change is local on `codex/mp4-chrome-qualification` at
   RGB (128, 64, 64) on the interval and playing MP4 in the nonrecording
   traversal of synthetic Ledger master `5f0e08893ff0`. Host replies were
   simulated. Ledger owns the joint evidence in `.for-ai-local/flubber-origin/`.
-  No install or push. Desktop recording verification remains open.
+  The later Windows prerelease checks below cover installation and recording.
 
 ## Saved Visual Feedback mapping switches — 2026-12-16
 
@@ -513,5 +513,70 @@ The compatibility change is local on `codex/mp4-chrome-qualification` at
   (`STATUS_ENTRYPOINT_NOT_FOUND`). The previously built release test
   executable reproduced the same loader failure on this host.
 
-The changes are local on `codex/mp4-chrome-qualification` based on `53de41e`.
-The installed Runner was not updated. Ledger owns the task checklist.
+This local checkpoint preceded the Windows prerelease. The later tests used
+a Common Controls manifest to resolve the test executable startup failure.
+
+## Windows prerelease · 2026-12-16
+
+- [x] [Source checks](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49824850779)
+  and [installer](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49822191628)
+  match `503531477d62753ce159b4081dc9dccfd29d0f08`. Release
+  [v0.4.0-alpha.1-build.2](https://github.com/GeorgeFejer91/experiment-runner/releases/tag/v0.4.0-alpha.1-build.2)
+  has installer SHA-256 `def4330a781af471a364e8a15846fffc6038e29b4b2497adb7839395bfc789a5`.
+  Build 2 keeps the 0.4.0-alpha.1 application version and fixes the neutral
+  Flubber palette. It retains the early XDF language fix and the hash-bound
+  video geometry check.
+- [x] Both native feature configurations passed. With the Common Controls
+  test manifest, 54 focused tests passed. The separate multi-video worker
+  test passed and an independent reader opened its XDF.
+- [x] [Installed sessions](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49824177165)
+  opened the exports through the native picker. At 137 Hz requested, Grid
+  recorded 3,250 samples with zero missed slots, Flubber 3,217 with one,
+  and Responsive Face 3,237 with three. Earlier Grid runs missed up to 105
+  slots. Independent live receivers joined after startup. Before the first
+  response to a video, 649 sampled pixels matched the authored Flubber
+  corner mix at fixed saturation 0.4 within two RGB levels per channel.
+
+[Experiment Runner](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49824177165)
+at `5035314` and [VLC+](https://github.com/GeorgeFejer91/vlc-plus/actions/runs/49828334106)
+at `d58144c` executed the same exports from Ledger `3593834`.
+For each renderer, both installed builds used the same recipe digest,
+plan identity and 11 ordered steps. Independent receivers observed LSL state
+and markers. Native, CSV, TSV and XDF sample counts agreed within each
+session. Timing and sample counts vary by host. The
+[Runner](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49824177321)
+and [VLC+](https://github.com/GeorgeFejer91/vlc-plus/actions/runs/49827203247)
+refusal checks covered an unknown requirement and missing or altered media.
+An unknown policy key currently produces a generic manifest error.
+
+These [synthetic studies](https://github.com/GeorgeFejer91/experiment-runner/tree/61c59cbd2d151eea81bda7e1705319bb94c5e5b9/qa)
+used the same asset tree, language path `both → en`, first participant
+and `variant-3`. Both runners showed the mapped Flubber fill
+at neutral input, RGB (115, 192, 123) within two levels per channel.
+Recheck every new or changed setting in both runners.
+
+| Feedback | Ledger JSON SHA-256 |
+| --- | --- |
+| Grid | `c7c351c600097a937fddacf2e121455c15a45cfc53e89a4e0319f807a03becca` |
+| Flubber | `b2a335816694fbe95b1310f7a5b18eed16b7b6dfeddecef25876d7510d68d5b5` |
+| Responsive Face | `680c085e922ff8bfb02c8096003464d319cac30d128984bfc92910a4878b7c3c` |
+
+A [fourth export](https://github.com/GeorgeFejer91/experiment-runner/blob/71405af280611638444d4a651ca8bc2e84b41420/qa/flubber.json)
+with SHA-256 `a884aa98b2da39aea25d41af9ce54d0779b12e4e05f17bb238472f21c473e30b`
+disabled both color and saturation mapping. Fresh installs from the public
+downloads verified the fixed values in all 3,190 [Runner samples](https://github.com/GeorgeFejer91/experiment-runner/actions/runs/49831127189)
+and 3,467 [VLC+ samples](https://github.com/GeorgeFejer91/vlc-plus/actions/runs/49831157543).
+Both displayed RGB (0, 64, 175) within two levels per channel with saturation
+1. The checks compared each installer and installed binary with the release
+receipts and confirmed the same 11 steps and plan identity in both sessions.
+
+The 1024×768 screen checks found the same video origin in both runners.
+Grid and Responsive Face matched in size. With the larger Flubber viewport,
+the visible landscape region was 291×164 in Runner and 291×163 in VLC+.
+Portrait measured 291×517 and 290×517 respectively. The one-pixel difference
+is consistent with rounding the fitted short sides of 163.6875 and 290.8125.
+Pixel-exact equivalence remains unverified.
+
+The checks used generated videos and injected input on disposable Windows
+hosts. Physical input, display onset and sustained research timing remain
+unqualified. XR and resumption of incomplete master attempts are unsupported.

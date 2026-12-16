@@ -12,6 +12,22 @@ See [source provenance](docs/extraction.json). It preserves masters1–6 and
 their distinct acquisition policies. The separate Planners own authoring; Runner
 never edits the recipe to make it executable.
 
+## Windows x64 prerelease
+
+[Download Experiment Runner 0.4.0-alpha.1 build 2](https://github.com/GeorgeFejer91/experiment-runner/releases/download/v0.4.0-alpha.1-build.2/Experiment_Runner_0.4.0-alpha.1_x64-setup.exe).
+The [release](https://github.com/GeorgeFejer91/experiment-runner/releases/tag/v0.4.0-alpha.1-build.2)
+includes checksums and test results. The installer is unsigned. Build 2 keeps the
+same application version and fixes the mapped Flubber color at neutral input.
+
+Keep the exported JSON and its assets together. Use **Load new experiment**
+and select the JSON from Ledger. Choose the participant, variant and language
+within the saved study. Check the displayed study before starting, then test
+the configured input in Session settings. For XDF, arm recording before the
+attempt. Use the same project files for VLC+ experiment mode.
+
+The Windows tests used synthetic media and input. Check timing on the intended
+equipment before collecting data. The observed recording rate varied with load.
+
 ## Build and check
 
 Node >=22.12, pnpm and Git are required. Native builds additionally require the
@@ -29,7 +45,7 @@ pnpm runner:desktop:build
 `runner:build` builds the desktop frontend. `runner:desktop:build` embeds it in
 `affect-runner`; it never launches the application. `runner:desktop` explicitly
 launches a developer build. The original independent Runner application ID is
-retained. Installer configuration is inactive until separately qualified.
+retained. The Windows installer workflow enables NSIS for the packaged build.
 
 `build:pages` produces the browser artifact under `dist-pages/`; `pnpm serve`
 serves it at http://127.0.0.1:8000/. No website is automatically deployed.
@@ -47,8 +63,9 @@ For source formats, WebView2 playback results, and video preparation, see the
 Playback uses HTML video with observed lifecycle events, not physical onset
 guarantees. Preserve partial attempts and label incomplete evidence. A passing
 build or synthetic test is not an installed experiment or research release.
-Real media/input, endurance, real-session XDF and installed-app qualification
-remain separate. Master-protocol resume and controller override execution are
+Installed Windows checks cover synthetic sessions. Physical input, endurance
+and research-session timing need separate qualification.
+Master-protocol resume and controller override execution are
 not implemented. Professor and phone QR views are preview placeholders.
 
 No participant results, bundled video corpus or private instrument installation
