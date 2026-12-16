@@ -1,5 +1,11 @@
 # Agent route
 
+**Standing forward compatibility rule.** Ledger authors the settings once.
+The same exported JSON and assets must work in **both Experiment Runner and
+VLC+**. For every change affecting a setting, default, asset or its meaning,
+apply the [two-runner gate](VERIFICATION.md#two-runner-gate), even if the
+schema version stays the same.
+
 This repository owns one Experiment Runner, not a Planner, VLC player or remote
 recorder. Read PROJECT.md and SKILLS.md at session start. Direct instructions
 outrank repository guidance. Fresh Git/checks outrank historical receipts.
