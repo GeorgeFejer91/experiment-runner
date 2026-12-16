@@ -7,6 +7,27 @@ $p=Get-Process -Id $Target
 if ($p.Name -notin 'vlc-experiment','affect-runner'){throw 'Unexpected application'}
 for($i=0;$i -lt 100 -and !$p.MainWindowHandle;$i++){Start-Sleep -Milliseconds 150;$p.Refresh()}
 $win=[Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public class Pointer {
+ [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+ [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint button,UIntPtr extra);
+}
+'@
+function Invoke-ClickNode($elt){
+    [void][Pointer]::SetForegroundWindow($p.MainWindowHandle)
+    try{$elt.GetCurrentPattern([Windows.Automation.ScrollItemPattern]::Pattern).ScrollIntoView()}catch{}
+    Start-Sleep -Milliseconds 150
+    $b=$elt.Current.BoundingRectangle
+    if([Pointer]::GetForegroundWindow() -ne $p.MainWindowHandle -or $b.Width -lt 1 -or $b.Height -lt 1){throw "Missing focused window or control geometry $b"}
+    if(![Pointer]::SetCursorPos([int]($b.Left+$b.Width/2),[int]($b.Top+$b.Height/2))){throw 'Cursor movement failed'}
+    Start-Sleep -Milliseconds 80
+    [Pointer]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+    [Pointer]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+}
 function Get-RunnerNode($key) {
     $name=$key.StartsWith('=')
     $prop=if($name){[Windows.Automation.AutomationElement]::NameProperty}else{[Windows.Automation.AutomationElement]::AutomationIdProperty}
@@ -31,13 +52,13 @@ function Wait-RunnerControl($key,$seconds=20){
 function Invoke-RunnerClick($key){
     $node=Wait-RunnerControl $key
     Write-Host "Invoke $key $($node.Current.Name)"
-    $node.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Invoke-ClickNode $node
     Start-Sleep -Milliseconds 350
 }
 function Close-RunnerDialog {
-    $close=$win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)|Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -match '^(Done|Close|Return to experiment)}|Select-Object -First 1
+    $close=$win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)|Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -match '^(Done|Close|Return to experiment)$'}|Select-Object -First 1
     if(!$close){throw 'Close button missing'}
-    $close.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Invoke-ClickNode $close
     Start-Sleep -Milliseconds 350
 }
 try{
@@ -72,72 +93,7 @@ try{
         if($view -match 'Fictitious survey|Provide details|Details angeben'){
             $button=$elements | Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -match '^(Complete|Finish|Next|Done|Submit)$'}| Select-Object -First 1
             if($button){
-                $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-                $forms++;Start-Sleep -Milliseconds 650;continue
-            }
-        }
-        if(($view -match 'Recipe feedback|Video') -and ((Get-Date)-$lastTap).TotalSeconds -gt 1.8){
-            & "$PSScriptRoot/key.ps1" -Target $Target -Keys '39'
-            $lastTap=Get-Date
-            if(!$paused){
-                Invoke-RunnerClick 'runner-session-menu'
-                Invoke-RunnerClick 'runner-pause'
-                Start-Sleep -Milliseconds 500
-                Invoke-RunnerClick 'runner-pause'
-                Close-RunnerDialog
-                $paused=$true
-            }
-        }
-        Start-Sleep -Milliseconds 155
-    }
-    Write-Host "Answered $forms forms, pause and resume $paused"
-    if(!$paused -or $forms -lt 3){throw 'Missing playback or forms'}
-    Start-Sleep 2
-    if(Get-RunnerNode 'runner-settings'){
-        Invoke-RunnerClick 'runner-settings'
-        $stop=Get-RunnerNode 'runner-record-stop'
-        if($stop -and $stop.Current.IsEnabled){Invoke-RunnerClick 'runner-record-stop'}
-        Close-RunnerDialog
-    }
-    Start-Sleep 2
-}catch{Show-RunnerView;throw}}|Select-Object -First 1
-    if(!$close){throw 'Close button missing'}
-    $close.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    Start-Sleep -Milliseconds 350
-}
-try{
-    $variant=Wait-RunnerControl 'runner-variant-button'
-    if($variant.Current.Name -notmatch 'Repeated and interval edges'){throw 'Wrong selection'}
-    Write-Host $variant.Current.Name
-    Invoke-RunnerClick 'runner-settings'
-    Invoke-RunnerClick 'runner-record-start'
-    $null=Wait-RunnerControl 'runner-record-stop'
-    Close-RunnerDialog
-    Invoke-RunnerClick 'runner-launch'
-    Invoke-RunnerClick '=Study languages'
-    Invoke-RunnerClick '=en'
-    $null=Wait-RunnerControl 'runner-preparation-settings' 60
-    Start-Sleep 2
-    Show-RunnerView
-    Invoke-RunnerClick 'runner-preparation-settings'
-    Invoke-RunnerClick 'runner-test'
-    & "$PSScriptRoot/key.ps1" -Target $Target -Keys '38,39,40,37'
-    Start-Sleep 1
-    Show-RunnerView
-    Close-RunnerDialog
-    Invoke-RunnerClick 'runner-prepare'
-    $until=(Get-Date).AddSeconds(90)
-    $forms=0;$paused=$false;$lastTap=(Get-Date).AddSeconds(-15);$last=''
-    while((Get-Date) -lt $until){
-        $elements=$win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-        $labels=@($elements|ForEach-Object {$_.Current.Name}|Where-Object {$_})
-        $view=($labels -join ' | ')
-        if($view -ne $last){Write-Host $view.Substring(0,[Math]::Min(390,$view.Length));$last=$view}
-        if($view -match 'attempt completed|experiment complete|Session complete|Thank you|Experiment finished' -or ($forms -ge 3 -and (Get-RunnerNode 'runner-launch'))){break}
-        if($view -match 'Fictitious survey|Provide details|Details angeben'){
-            $button=$elements | Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.Name -match '^(Complete|Finish|Next|Done|Submit)$'}| Select-Object -First 1
-            if($button){
-                $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                Invoke-ClickNode $button
                 $forms++;Start-Sleep -Milliseconds 650;continue
             }
         }
