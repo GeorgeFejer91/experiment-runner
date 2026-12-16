@@ -19,6 +19,9 @@ if (process.env.REJECT_STUDY) {
   switch(process.env.REJECT_STUDY) {
     case 'future': {
       const recipe=JSON.parse(await readFile(file));
+      const emit=()=>JSON.stringify(recipe,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v,2)+'\n';
+      assert.equal(emit(),await readFile(file,'utf8'));
       const definition=()=>{
         const { integrity,...fields }=recipe;
         const sorted=(_,v)=>v && typeof v==='object' && !Array.isArray(v)
@@ -28,7 +31,7 @@ if (process.env.REJECT_STUDY) {
       assert.equal(definition(),recipe.integrity.definitionSha256);
       recipe.policy.unrecognizedRequirement=true;
       recipe.integrity.definitionSha256=definition();
-      await writeFile(file,JSON.stringify(recipe));
+      await writeFile(file,emit());
       break;
     }
     case 'missing': await (await import('node:fs/promises')).rename(movie,movie+'.unavailable'); break;
