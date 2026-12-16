@@ -26,13 +26,14 @@ while proc.poll() is None:
     time.sleep(0.04)
 print("Live sample counts", {k:len(v) for k,v in observed.items()})
 assert proc.returncode==0
+root=Path(Path('study-path.txt').read_text(encoding='utf-8'))
 digest=hashlib.sha256((root/"ledger.json").read_bytes()).hexdigest()
 samples=rows("master-samples.v*.jsonl")
 events=rows("master-events.v*.jsonl")
 inputs=rows("master-inputs.v2.jsonl")
 responses=rows("master-responses.v*.jsonl")
 kinds=[e["eventType"] for e in events]
-print("Events",kinds,"inputs",len(inputs),"answers",len(responses))
+print("Events",[x for x in kinds if x!="timingGap"],"inputs",len(inputs),"answers",len(responses))
 assert kinds.count("videoStart")==3 and kinds.count("videoEnd")==3
 assert len(responses)>=3 and len(inputs)>=6
 assert all(x["recipeSourceByteSha256"]==digest and x["sampleRateHz"]==137 for x in samples)
@@ -40,6 +41,10 @@ phases=sorted({x['phase'] for x in samples})
 elapsed=samples[-1]['observedElapsedMs']-samples[0]['observedElapsedMs']
 print("Actual aggregate over elapsed session (including pause)",(len(samples)-1)*1000/elapsed,phases)
 assert any(x["valence"]>0 for x in samples)
+assert all((x["edgeSmoothness"],x["projectionAmplitude"],x["saturation"])==(0.3,0.7,0.4) for x in samples)
+assert {"playing","questionnaire","interval"}.issubset(phases)
+assert {"pause","resume"}.issubset(kinds)
+print("Gaps",kinds.count("timingGap"))
 for suffix,sep in [('csv',','),('tsv','\t')]:
     with one("master-samples."+suffix).open(encoding="utf-8-sig",newline="") as f:
         assert len(list(csv.DictReader(f,delimiter=sep)))==len(samples)
