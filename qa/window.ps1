@@ -88,6 +88,10 @@ function Close-RunnerDialog {
     Start-Sleep -Milliseconds 350
 }
 try{
+    if($env:REJECT_STUDY){
+        & "$PSScriptRoot/reject.ps1"
+        return
+    }
     $variant=Wait-RunnerControl 'runner-variant-button'
     if($variant.Current.Name -notmatch 'Repeated and interval edges'){throw 'Wrong selection'}
     Write-Host $variant.Current.Name
