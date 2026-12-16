@@ -15,13 +15,14 @@ await mkdir(profile,{recursive:true});
 if(!vlc)await writeFile(join(profile,'runner-previous-experiment.json'),JSON.stringify({version:1,path:file}),{flag:'wx'});
 console.log('Study',digest,'installed',await hash(exe));
 const port=9387;
-const app=spawn(exe,vlc?[file]:[],{env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port},stdio:'ignore'});
+const app=spawn(exe,vlc?[file]:[],{env:{...process.env, WEBVIEW2_USER_DATA_FOLDER:join(process.env.RUNNER_TEMP,'session-webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port},stdio:'ignore'});
 let ws,evaluate;
 const until=async(fn,why,n=180)=>{ for(let i=0;i<n;i++){if(app.exitCode!=null) throw Error('exit '+app.exitCode);const x=await fn();if(x)return x;await sleep(210);}throw Error(why);};
 const summary=`({error:q('runner-error')?.innerText, launch:q('runner-launch-status')?.innerText,participant:q('runner-participant')?.value,variant:q('runner-variant')?.value,preflight:q('runner-preflight')?.innerText,input:q('runner-input-status')?.innerText,record:q('runner-record-status')?.innerText,view:document.body.innerText.slice(0,700)})`;
 const keys=(s)=>execFileSync('pwsh',['-NoProfile','-File','qa/key.ps1','-Target',String(app.pid),'-Keys',s],{stdio:'inherit'});
 try{
- const page=await until(async()=>{try{return (await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page' && x.url.includes('tauri.localhost'));}catch{}},'WebView2 target');
+ let lastPage;
+ const page=await until(async()=>{try{const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();const titles=JSON.stringify(pages.map(p=>[p.type,p.title,p.url.slice(0,90)]));if(lastPage!==titles)console.log('WebView',lastPage=titles);return pages.find(x=>x.title==='Experiment Runner'||x.url.includes('tauri.localhost')||x.title.includes('Ledger experiment'));}catch(e){if(!lastPage)console.log('WebView startup',lastPage=e.message);}},'WebView2 target',95);
  ws=new WebSocket(page.webSocketDebuggerUrl);
  await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no;});
  let id=0;
