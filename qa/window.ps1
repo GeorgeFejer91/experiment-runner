@@ -103,23 +103,19 @@ try{
         if($cur.Current.ClassName -eq '#32770' -and $cur.Current.Name -match 'Open|Select|Choose|Experiment|JSON'){$dlg=$cur}
     }
     if(!$dlg){throw "File picker not found $($cur.Current.ClassName) $($cur.Current.Name)"}
-    $els=$dlg.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-    $edit=$null
-    foreach($el in $els){
-        if($el.Current.AutomationId -eq '1148'){
-            Write-Host "Filename field $($el.Current.ControlType.ProgrammaticName)"
-            try{
-                $vp=$el.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
-                if(!$vp.Current.IsReadOnly){$edit=$vp}
-            }catch{}
-        }
+    Add-Type -AssemblyName System.Windows.Forms
+    function Send-FileKeys([string]$keys) {
+        if([Pointer]::GetForegroundWindow() -ne $fg -or $dlg.Current.ProcessId -ne $app.Id){throw 'File dialog lost focus'}
+        [System.Windows.Forms.SendKeys]::SendWait($keys)
+        Start-Sleep -Milliseconds 250
     }
-    $accept=$els|Where-Object {$_.Current.AutomationId -eq '1' -and $_.Current.Name -match 'Open|Select'}|Select-Object -First 1
-    if(!$edit -or !$accept){throw "Missing file field $edit or button $accept"}
-    $edit.SetValue($Study)
-    Start-Sleep -Milliseconds 250
-    if($edit.Current.Value -ne $Study){throw 'File mismatch'}
-    $accept.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep -Milliseconds 700
+    Send-FileKeys '%n'
+    Send-FileKeys '^a'
+    Set-Clipboard -Value $Study
+    Send-FileKeys '^v'
+    Write-Host "Selecting synthetic study in $($dlg.Current.Name)"
+    Send-FileKeys '{ENTER}'
     Start-Sleep 2
 
     }
