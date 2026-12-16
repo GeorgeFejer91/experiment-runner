@@ -1,4 +1,4 @@
-param([int]$Target)
+param([int]$Target,[string]$Study)
 $ErrorActionPreference='Stop'
 if($env:RUNNER_ENVIRONMENT -ne 'github-hosted'){throw 'Only run on disposable CI hosts'}
 Add-Type -AssemblyName UIAutomationClient
@@ -11,6 +11,7 @@ Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public class Pointer {
+ [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
@@ -88,6 +89,29 @@ function Close-RunnerDialog {
     Start-Sleep -Milliseconds 350
 }
 try{
+    if($Study){
+        Invoke-RunnerClick 'runner-open'
+        $app=$p
+    $dlg=$null
+    for($i=0;$i -lt 100 -and !$dlg;$i++){
+        Start-Sleep -Milliseconds 200
+        $id=[uint32]0
+        $fg=[Pointer]::GetForegroundWindow()
+        [void][Pointer]::GetWindowThreadProcessId($fg,[ref]$id)
+        if($id -ne $app.Id){continue}
+        $cur=[Windows.Automation.AutomationElement]::FromHandle($fg)
+        if($cur.Current.ClassName -eq '#32770' -and $cur.Current.Name -match 'Open|Select|Choose|Experiment|JSON'){$dlg=$cur}
+    }
+    if(!$dlg){throw "File picker not found $($cur.Current.ClassName) $($cur.Current.Name)"}
+    $els=$dlg.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
+    $edit=$els|Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and ($_.Current.Name -match '^File name' -or $_.Current.AutomationId -eq '1148')}|Select-Object -First 1
+    $accept=$els|Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.AutomationId -eq '1' -and $_.Current.Name -match 'Open|Select'}|Select-Object -First 1
+    if(!$edit -or !$accept){$els|ForEach-Object {Write-Host $_.Current.AutomationId $_.Current.Name}; throw 'Cannot identify file picker controls'}
+    $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Study)
+    $accept.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Start-Sleep 2
+
+    }
     if($env:REJECT_STUDY){
         & "$PSScriptRoot/reject.ps1"
         return
