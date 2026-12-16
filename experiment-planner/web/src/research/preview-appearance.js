@@ -6,17 +6,15 @@ export const CORNER_LABELS = Object.freeze({ up: "Upper left", right: "Upper rig
 export const MAX_RENDERED_HALO_PERCENT = 10000;
 
 export function resolveFeedbackFill(state, mode, mappedColor) {
-  const idle = Math.hypot(state.x, state.y) < 0.005;
   const { colors, saturation, colorMappingEnabled, saturationMappingEnabled } = state;
   if (colorMappingEnabled !== false && saturationMappingEnabled !== false) {
-    if (idle) return colors.idle;
     return mode === "corners" ? previewPaletteColor(state.x, state.y, colors, mode, saturation) : mappedColor;
   }
 
   const [idleHue, idleSaturation, idleValue] = rgbToHsv(...hexToRgb(colors.idle));
   let hue = idleHue;
   let brightness = idleValue;
-  if (colorMappingEnabled !== false && !idle) {
+  if (colorMappingEnabled !== false) {
     const paletteColor = previewPaletteColor(state.x, state.y, colors, mode, 1);
     const [paletteHue, paletteSaturation, paletteValue] = rgbToHsv(...paletteColor.match(/\d+/gu).map(Number));
     if (paletteSaturation > 0) hue = paletteHue;
