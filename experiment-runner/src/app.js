@@ -933,17 +933,20 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
   }
   function renderControls() {
     const activeBrowserRun = browserAttempt?.active === true;
-    const locked = busy || protocol.active || activeBrowserRun || recorder?.active === true;
+    // Arming XDF binds the participant and variant. The participant still
+    // needs to choose a language before the first attempt can start.
+    const languageLocked = busy || protocol.active || activeBrowserRun;
+    const locked = languageLocked || recorder?.active === true;
     for (const id of ["runner-open", "runner-folder", "runner-variant", "runner-attempt", "runner-record-own", "runner-discover"]) query(id).disabled = locked;
     query("runner-validation").disabled = locked || ![3, 4, 5, 6].includes(recipe?.recipe?.version);
     recentFiles.lock(locked);
     root.querySelectorAll("[data-stream-key]").forEach(element => { element.disabled = locked; });
     // An armed recorder binds the recipe, then the attempt on activation. It
     // must not prevent the participant from completing the first form.
-    query("runner-language-reset").disabled = locked;
+    query("runner-language-reset").disabled = languageLocked;
     participantPicker.lock(locked || !recipe);
     variantPicker.lock(locked || !recipe);
-    root.querySelectorAll("[data-language-option]").forEach(element => { element.disabled = locked; });
+    root.querySelectorAll("[data-language-option]").forEach(element => { element.disabled = languageLocked; });
     query("runner-language-reset").disabled ||= !recipe;
     query("runner-launch").disabled = busy || protocol.active || !recipe || !participantPicker.participantId;
     query("runner-launch").disabled ||= Boolean(recipe?.recipe && (!value("runner-variant") || recipe.recipe.presentationTarget !== "desktop-screen"));
