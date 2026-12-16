@@ -1588,6 +1588,7 @@ mod tests {
             }
             worker.tick().unwrap();
         };
+        let mut video_occurrences = 0;
         while !worker.terminal {
             let step = worker.current().unwrap().clone();
             worker
@@ -1613,6 +1614,7 @@ mod tests {
                     }
                 }
                 MasterStepKind::Video => {
+                    video_occurrences += 1;
                     worker
                         .action(MasterAction::HtmlVideoStarted {
                             position: step.position,
@@ -1687,7 +1689,8 @@ mod tests {
                 .count()
         };
         assert_eq!(line_count("master-samples.v2.jsonl"), sample_count as usize);
-        assert_eq!(line_count("master-inputs.v2.jsonl"), 4);
+        assert!(video_occurrences > 0);
+        assert_eq!(line_count("master-inputs.v2.jsonl"), 4 * video_occurrences);
         assert_eq!(line_count("master-responses.v3.jsonl"), 3);
         assert!(line_count("master-events.v2.jsonl") >= 20);
         assert!(xdf_path.is_file());
