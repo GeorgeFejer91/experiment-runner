@@ -172,7 +172,7 @@ function mix(start, end, amount) {
   return start + (end - start) * amount;
 }
 
-function rgbToHsv(red, green, blue) {
+export function rgbToHsv(red, green, blue) {
   const r = red / 255;
   const g = green / 255;
   const b = blue / 255;
@@ -190,7 +190,7 @@ function rgbToHsv(red, green, blue) {
   return [hue, maximum === 0 ? 0 : delta / maximum, maximum];
 }
 
-function hsvToRgb(hue, saturation, value) {
+export function hsvToRgb(hue, saturation, value) {
   const chroma = value * saturation;
   const section = hue * 6;
   const x = chroma * (1 - Math.abs((section % 2) - 1));
@@ -224,7 +224,7 @@ export const DEFAULT_AFFECT_PALETTE = Object.freeze({
   right: "#5dffb0",
 });
 
-function hexToRgb(value) {
+export function hexToRgb(value) {
   const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value);
   return match ? match.slice(1).map((component) => Number.parseInt(component, 16)) : null;
 }

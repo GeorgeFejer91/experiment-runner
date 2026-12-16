@@ -141,6 +141,12 @@ attempt/recovery evidence. **Execution is not implemented at the audit base:**
 changed settings are drafts that block Start. P5 v2's legacy `input.stepSize`
 does not control its effective response-grid step.
 
+P5 v4 carries seven explicit visual mapping switches and six fixed numeric
+values. Runner applies the saved values to the visual feedback and records
+the effective numeric mapping values in native master samples. When Color
+is off, the configured idle color supplies hue and brightness. An earlier
+Runner build must be updated before it can open a recipe with P5 v4.
+
 The [information stream](runner-information-stream-v1.md) preserves
 canonical recipe, selection, complete definitions, responses and observed
 events for XDF-only reconstruction. It does not embed video bytes or repair

@@ -485,3 +485,23 @@ Runner's nonrecording validation view. The branch and installer are local.
 
 The compatibility change is local on `codex/mp4-chrome-qualification` at
 `7a0e5d7`. Detailed evidence is under `.for-ai-local/recipe-json-format/`.
+
+## Saved Visual Feedback mapping switches — 2026-12-16
+
+- Runner accepts Ledger P5 v4 in JavaScript and Rust. It applies the six
+  fixed numeric values, projects the saved palette mode with fixed saturation,
+  includes the fixed geometry in layout bounds, and writes effective mapping
+  values in native master samples.
+- All 277 Runner Node tests and both frontend builds passed. A synthetic
+  Master6 round-trip preserved v4 through exact save bytes, reopen, and selected
+  feedback. Chrome passed
+  48 nonrecording traversal checks with synthetic native replies, including
+  fixed saturation and shape under changing inputs on the participant stage.
+  Receipts are under `.for-ai-local/feedback-mapping-toggles/`.
+- The focused native tests compiled in debug and release. Windows stopped
+  both test executables before test startup with `0xc0000139`
+  (`STATUS_ENTRYPOINT_NOT_FOUND`). The previously built release test
+  executable reproduced the same loader failure on this host.
+
+The changes are local on `codex/mp4-chrome-qualification` based on `53de41e`.
+The installed Runner was not updated. Ledger owns the task checklist.

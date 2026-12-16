@@ -120,6 +120,25 @@ test("master6 makes full-attempt affect acquisition explicit without changing qu
   assert.equal(plan.selected.policy.acquisitionWindow, "fullAttempt");
 });
 
+test("master6 preserves feedback switches and fixed values through save, reopen and selection", async () => {
+  const { integrity, ...core } = structuredClone(historical.recipe);
+  core.version = 6;
+  core.policy = { ...core.policy, version: 2, acquisitionWindow: "activeVideoOnly" };
+  const feedback = core.segments.P5;
+  core.segments.P5 = { ...feedback, version: 4, gridColor: "#ffffff",
+    mappingEnabled: { oscillationFrequency: true, edgeSmoothness: false, projectionAmplitude: false,
+      pulseSynchrony: true, waveSizeVariation: true, saturation: false, color: true },
+    fixedMappingValues: { oscillationFrequency: 1, edgeSmoothness: 0.3, projectionAmplitude: 0.7,
+      pulseSynchrony: 0.2, waveSizeVariation: 0.5, saturation: 0.4 } };
+  const saved = await compilePlannerAssetDocument(core);
+  const bytes = encoder.encode(saved.canonicalSourceText);
+  const planner = await parseSupportedPlannerRecipe(bytes, saved.questionnaireAssets);
+  const runner = await readRunnerRecipe(bytes, saved.questionnaireAssets);
+  const plan = await resolveRunnerSelection(runner, "P001", ["both", "en"], runner.recipe.segments.P3.variants[0].variantId);
+  assert.deepEqual(planner.recipe.segments.P5, core.segments.P5);
+  assert.deepEqual(plan.selected.feedback, core.segments.P5);
+});
+
 test("two clean independent processes reconstruct every variant/language from the same read-only file tree", () => {
   const root = mkdtempSync(join(tmpdir(), "affect-manifest-"));
   try {

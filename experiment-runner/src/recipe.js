@@ -50,7 +50,7 @@ export async function resolveRunnerSelection(receipt, participantId, languageSel
 
 /** Complete P5 renderer projection. P4 supplies the overlay box independently. */
 export function runnerMasterFeedbackState(feedback, x = 0, y = 0) {
-  const mapped = evaluateFlubberMappings(feedback.mappings, { x, y });
+  const mapped = evaluateFlubberMappings(feedback.mappings, { x, y }, feedback);
   return {
     x, y, gridVisible: feedback.visual.gridEnabled, flubberVisible: feedback.visual.flubberEnabled, hideFeedback: feedback.visual.hideFeedback,
     sizePercent: 100, position: { x: 0.5, y: 0.5 }, lockPosition: true,
@@ -58,6 +58,8 @@ export function runnerMasterFeedbackState(feedback, x = 0, y = 0) {
     displayMode: feedback.presentation.renderer === "procedural-face" ? "face" : feedback.presentation.renderer,
     responseMode: feedback.response.mode, tileCount: feedback.response.grid.columns, tileRows: feedback.response.grid.rows,
     colorAnchorMode: feedback.presentation.colorAnchors,
+    colorMappingEnabled: feedback.mappingEnabled?.color !== false,
+    saturationMappingEnabled: feedback.mappingEnabled?.saturation !== false,
     gridColor: feedback.gridColor ?? null,
     colors: { ...feedback.visual.colors }, grid: { ...feedback.visual.grid },
     flubber: { ...feedback.visual.flubber, haloSizePercent: feedback.presentation.halo.widthPercent,

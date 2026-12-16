@@ -18,13 +18,50 @@ pub struct FeedbackContributionV2 {
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
-        deserialize_with = "read_grid_color"
+        deserialize_with = "read_present"
     )]
     pub grid_color: Option<String>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "read_present"
+    )]
+    mapping_enabled: Option<MappingEnabled>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "read_present"
+    )]
+    fixed_mapping_values: Option<MappingValues>,
 }
 
-fn read_grid_color<'de, D: serde::Deserializer<'de>>(value: D) -> Result<Option<String>, D::Error> {
-    String::deserialize(value).map(Some)
+fn read_present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    value: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(value).map(Some)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct MappingEnabled {
+    oscillation_frequency: bool,
+    edge_smoothness: bool,
+    projection_amplitude: bool,
+    pulse_synchrony: bool,
+    wave_size_variation: bool,
+    color: bool,
+    saturation: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct MappingValues {
+    pub(crate) oscillation_frequency: f64,
+    pub(crate) edge_smoothness: f64,
+    pub(crate) projection_amplitude: f64,
+    pub(crate) pulse_synchrony: f64,
+    pub(crate) wave_size_variation: f64,
+    pub(crate) saturation: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -142,13 +179,65 @@ fn label(value: &str) -> ResearchResult<()> {
 }
 
 impl FeedbackContributionV2 {
+    pub(crate) fn mapping_values(&self, x: f64, y: f64) -> MappingValues {
+        let mappings = &self.mappings;
+        let mut values = MappingValues {
+            oscillation_frequency: mappings.oscillation_frequency.evaluate(x, y),
+            edge_smoothness: mappings.edge_smoothness.evaluate(x, y),
+            projection_amplitude: mappings.projection_amplitude.evaluate(x, y),
+            pulse_synchrony: mappings.pulse_synchrony.evaluate(x, y),
+            wave_size_variation: mappings.wave_size_variation.evaluate(x, y),
+            saturation: mappings.saturation.evaluate(x, y),
+        };
+        if let (Some(enabled), Some(fixed)) = (&self.mapping_enabled, &self.fixed_mapping_values) {
+            for (active, output, fixed) in [
+                (
+                    enabled.oscillation_frequency,
+                    &mut values.oscillation_frequency,
+                    fixed.oscillation_frequency,
+                ),
+                (
+                    enabled.edge_smoothness,
+                    &mut values.edge_smoothness,
+                    fixed.edge_smoothness,
+                ),
+                (
+                    enabled.projection_amplitude,
+                    &mut values.projection_amplitude,
+                    fixed.projection_amplitude,
+                ),
+                (
+                    enabled.pulse_synchrony,
+                    &mut values.pulse_synchrony,
+                    fixed.pulse_synchrony,
+                ),
+                (
+                    enabled.wave_size_variation,
+                    &mut values.wave_size_variation,
+                    fixed.wave_size_variation,
+                ),
+                (enabled.saturation, &mut values.saturation, fixed.saturation),
+            ] {
+                if !active {
+                    *output = fixed;
+                }
+            }
+        }
+        values
+    }
+
     /// Normalizes only the unchanged legacy components just as their v1 readers do.
     /// Every successor field is explicit: never initialize or clamp while reading.
     pub fn normalize_and_validate(&mut self) -> ResearchResult<()> {
         if self.schema != "affect-research-feedback"
             || !matches!(
-                (self.version, self.grid_color.as_ref()),
-                (2, None) | (3, Some(_))
+                (
+                    self.version,
+                    self.grid_color.as_ref(),
+                    self.mapping_enabled.as_ref(),
+                    self.fixed_mapping_values.as_ref()
+                ),
+                (2, None, None, None) | (3, Some(_), None, None) | (4, Some(_), Some(_), Some(_))
             )
         {
             return Err(invalid("Unsupported feedback settings schema or version."));
@@ -161,6 +250,18 @@ impl FeedbackContributionV2 {
                 return Err(invalid("Grid color must be a six-digit hex color."));
             }
             color.make_ascii_lowercase();
+        }
+        if let Some(values) = &self.fixed_mapping_values {
+            range(values.oscillation_frequency, 0.0, 10.0)?;
+            for value in [
+                values.edge_smoothness,
+                values.projection_amplitude,
+                values.pulse_synchrony,
+                values.wave_size_variation,
+                values.saturation,
+            ] {
+                range(value, 0.0, 1.0)?;
+            }
         }
         self.input.normalize_and_validate()?;
         self.visual.normalize_and_validate()?;
@@ -253,11 +354,18 @@ pub fn resolve_feedback_envelope_v2(
     visual.grid_enabled = value.presentation.renderer == FeedbackRendererV2::Grid;
     visual.flubber_enabled = value.presentation.renderer == FeedbackRendererV2::Flubber;
     let flubber = if visual.flubber_enabled && !visual.hide_feedback {
-        let shape = (1.0
-            + value.mappings.projection_amplitude.max
-                * (1.0 + value.mappings.wave_size_variation.max)
-            + 0.0001)
-            / 3.24;
+        let mut amplitude = value.mappings.projection_amplitude.max;
+        let mut variation = value.mappings.wave_size_variation.max;
+        if let (Some(enabled), Some(fixed)) = (&value.mapping_enabled, &value.fixed_mapping_values)
+        {
+            if !enabled.projection_amplitude {
+                amplitude = fixed.projection_amplitude;
+            }
+            if !enabled.wave_size_variation {
+                variation = fixed.wave_size_variation;
+            }
+        }
+        let shape = (1.0 + amplitude * (1.0 + variation) + 0.0001) / 3.24;
         let outline = if visual.flubber.show_outline {
             visual.flubber.outline_thickness
         } else {
@@ -321,8 +429,12 @@ pub fn resolve_feedback_envelope_v2(
     if !half_extent_css_px.is_finite() {
         return Err(invalid("Feedback extent exceeds the finite range."));
     }
-    let key = serde_json::json!({ "algorithmVersion": "feedback-envelope-v2", "visual": visual,
+    let mut key = serde_json::json!({ "algorithmVersion": "feedback-envelope-v2", "visual": visual,
         "mappings": value.mappings, "presentation": value.presentation, "response": value.response });
+    if let (Some(enabled), Some(fixed)) = (&value.mapping_enabled, &value.fixed_mapping_values) {
+        key["mappingEnabled"] = serde_json::json!(enabled);
+        key["fixedMappingValues"] = serde_json::json!(fixed);
+    }
     Ok(FeedbackEnvelopeV2 {
         algorithm_version: "feedback-envelope-v2".into(),
         origin: "design-centre".into(),
@@ -485,5 +597,42 @@ mod tests {
             *value.pointer_mut(pointer).unwrap() = replacement;
             assert!(!accepts(value), "{pointer}");
         }
+    }
+
+    #[test]
+    fn feedback_v4_bounds_use_the_chosen_value_and_validate_its_range() {
+        let mut source = fixture();
+        source["version"] = json!(4);
+        source["gridColor"] = json!("#ffffff");
+        source["visual"]["hideFeedback"] = json!(false);
+        source["presentation"]["renderer"] = json!("flubber");
+        source["presentation"]["halo"]["gradient"] = json!(false);
+        source["mappingEnabled"] = json!({
+            "oscillationFrequency": true, "edgeSmoothness": true, "projectionAmplitude": false,
+            "pulseSynchrony": true, "waveSizeVariation": false, "color": true, "saturation": false
+        });
+        source["fixedMappingValues"] = json!({
+            "oscillationFrequency": 0.0, "edgeSmoothness": 0.5, "projectionAmplitude": 0.7,
+            "pulseSynchrony": 0.3, "waveSizeVariation": 0.2, "saturation": 0.4
+        });
+        let feedback: FeedbackContributionV2 = serde_json::from_value(source.clone()).unwrap();
+        let bounds = resolve_feedback_envelope_v2(&feedback, 200.0).unwrap();
+        let first = feedback.mapping_values(-1.0, -1.0);
+        let last = feedback.mapping_values(1.0, 1.0);
+        assert_eq!(first.saturation, 0.4);
+        assert_eq!(last.saturation, 0.4);
+        assert_eq!(last.projection_amplitude, 0.7);
+        assert_ne!(first.oscillation_frequency, last.oscillation_frequency);
+        let expected = (1.0 + 0.7 * 1.2 + 0.0001) / 3.24;
+        assert!((bounds.flubber.unwrap().half_extent_at_unit_width - expected).abs() < 1e-10);
+        assert_eq!(
+            serde_json::to_value(feedback).unwrap()["mappingEnabled"],
+            source["mappingEnabled"]
+        );
+        source["fixedMappingValues"]["saturation"] = json!(1.01);
+        let mut invalid: FeedbackContributionV2 = serde_json::from_value(source.clone()).unwrap();
+        assert!(invalid.normalize_and_validate().is_err());
+        source["mappingEnabled"]["color"] = serde_json::Value::Null;
+        assert!(serde_json::from_value::<FeedbackContributionV2>(source).is_err());
     }
 }

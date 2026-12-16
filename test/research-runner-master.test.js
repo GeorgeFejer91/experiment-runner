@@ -7,10 +7,54 @@ import { enumerateLanguageRoutesV1 } from "../experiment-planner/web/src/researc
 import { reconstructPlannerRecipeSelectionV1 } from "../experiment-planner/web/src/research/planner-recipe.js";
 import { assertMasterPlanParity, resolveMasterDesktopLayoutProjection } from "../experiment-runner/src/master-presentation.js";
 import { masterTimeline } from "../experiment-runner/src/master-recipe.js";
+import { validateVersionedFeedbackContribution } from "../experiment-planner/web/src/research/feedback-settings.js";
+import { resolveFeedbackEnvelopeV2 } from "../experiment-planner/web/src/research/feedback-layout.js";
+import { resolveFeedbackFill } from "../experiment-planner/web/src/research/preview-appearance.js";
+import { rgbToHsv } from "../experiment-planner/web/src/math.js";
 const load = async name => readRunnerRecipe(await readFile(new URL(`./fixtures/${name}.canonical.json`, import.meta.url)));
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const inside = (box, screen) => box.x >= -1e-8 && box.y >= -1e-8
   && box.x + box.width <= screen.width + 1e-8 && box.y + box.height <= screen.height + 1e-8;
+
+test("P5 v4 fixes disabled feedback properties and bounds the chosen amplitude", async () => {
+  const { recipe } = await load("planner-recipe-current-v1");
+  const previous = recipe.segments.P5;
+  const draft = { ...previous, version: 4, gridColor: "#ffffff",
+    mappingEnabled: { oscillationFrequency: false, edgeSmoothness: false, projectionAmplitude: false,
+      pulseSynchrony: false, waveSizeVariation: false, saturation: false, color: false },
+    fixedMappingValues: { oscillationFrequency: 0, edgeSmoothness: 0.3, projectionAmplitude: 0.9,
+      pulseSynchrony: 0.6, waveSizeVariation: 0.7, saturation: 0.4 } };
+  const feedback = validateVersionedFeedbackContribution(draft);
+  for (const [x, y] of [[-1, 0.5], [0, 0], [1, -0.5]]) {
+    const state = runnerMasterFeedbackState(feedback, x, y);
+    for (const [key, value] of Object.entries({ frequency: 0, edgeSmoothness: 0.3, amplitude: 0.9,
+      pulseSynchrony: 0.6, waveVariation: 0.7, saturation: 0.4, colorMappingEnabled: false,
+      saturationMappingEnabled: false })) assert.equal(state[key], value, key);
+  }
+  for (const mode of ["axes", "corners"]) {
+    const colors = { ...feedback.visual.colors, idle: "#9ca3af" };
+    const unlockedColors = [[-1, 0.5], [0, 0], [1, -0.5]].map(([x, y]) =>
+      resolveFeedbackFill({ ...runnerMasterFeedbackState(feedback, x, y), colors, colorMappingEnabled: true }, mode));
+    assert.ok(new Set(unlockedColors).size > 1, mode + " hue remains mapped");
+    for (const paint of unlockedColors) {
+      const [, saturation] = rgbToHsv(...paint.match(/\d+/gu).map(Number));
+      assert.ok(Math.abs(saturation - 0.4) < 0.01, mode + " saturation stays fixed");
+    }
+    const first = resolveFeedbackFill({ ...runnerMasterFeedbackState(feedback, -1, 0), colors }, mode);
+    const last = resolveFeedbackFill({ ...runnerMasterFeedbackState(feedback, 1, 0), colors }, mode);
+    assert.equal(first, last);
+  }
+  const mixed = validateVersionedFeedbackContribution({ ...draft,
+    mappingEnabled: { ...draft.mappingEnabled, oscillationFrequency: true } });
+  assert.notEqual(runnerMasterFeedbackState(mixed, 0, -1).frequency, runnerMasterFeedbackState(mixed, 0, 1).frequency);
+  const flubber = { ...feedback, visual: { ...feedback.visual, hideFeedback: false },
+    presentation: { ...feedback.presentation, renderer: "flubber", halo: { ...feedback.presentation.halo, gradient: false } } };
+  near(resolveFeedbackEnvelopeV2(flubber, 200).flubber.halfExtentAtUnitWidth, (1 + 0.9 * 1.7 + 0.0001) / 3.24);
+  for (const bad of [null, "0.4", -1, 1.01, Infinity]) {
+    assert.throws(() => validateVersionedFeedbackContribution({ ...draft, fixedMappingValues: { ...draft.fixedMappingValues, saturation: bad } }));
+  }
+  assert.throws(() => validateVersionedFeedbackContribution({ ...draft, mappingEnabled: { ...draft.mappingEnabled, color: null } }));
+});
 
 test("Runner preserves the complete master across every explicit variant/language selection", async () => {
   for (const name of ["planner-recipe-current-v1", "planner-recipe-locations-current-v1", "planner-recipe-deep-language-v1"]) {

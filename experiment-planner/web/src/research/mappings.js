@@ -131,7 +131,7 @@ export function evaluateFlubberMapping(mappingId, mapping, coordinates) {
   return normalized.min + (normalized.max - normalized.min) * t;
 }
 
-export function evaluateFlubberMappings(mappings, coordinates) {
+export function evaluateFlubberMappings(mappings, coordinates, { mappingEnabled, fixedMappingValues } = {}) {
   if (!mappings || typeof mappings !== "object" || Array.isArray(mappings)) {
     throw new TypeError("Flubber mappings must be an object.");
   }
@@ -142,6 +142,6 @@ export function evaluateFlubberMappings(mappings, coordinates) {
   }
   return Object.freeze(Object.fromEntries(expected.map((id) => [
     id,
-    evaluateFlubberMapping(id, mappings[id], coordinates),
+    mappingEnabled?.[id] === false ? fixedMappingValues[id] : evaluateFlubberMapping(id, mappings[id], coordinates),
   ])));
 }

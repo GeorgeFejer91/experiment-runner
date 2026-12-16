@@ -13,7 +13,14 @@ export function resolveFeedbackEnvelopeV2(value, overlaySideCssPx) {
   const configuration = validateVersionedFeedbackContribution(value);
   const { visual, presentation, response, mappings } = configuration;
   const selected = { ...visual, gridEnabled: presentation.renderer === "grid", flubberEnabled: presentation.renderer === "flubber" };
-  const legacy = deriveFeedbackEnvelopeV1({ visual: selected, mappings });
+  const { mappingEnabled, fixedMappingValues } = configuration;
+  const boundsMappings = mappingEnabled ? { ...mappings } : mappings;
+  for (const id of ["projectionAmplitude", "waveSizeVariation"]) {
+    if (mappingEnabled?.[id] === false) {
+      boundsMappings[id] = { ...mappings[id], min: fixedMappingValues[id], max: fixedMappingValues[id] };
+    }
+  }
+  const legacy = deriveFeedbackEnvelopeV1({ visual: selected, mappings: boundsMappings });
   let flubber = legacy.flubber, grid = legacy.grid;
   // Project-authored procedural Face: head and every feature, including scaled
   // strokes, stay inside the 200-unit square for all x/y in [-1,1].
@@ -40,7 +47,8 @@ export function resolveFeedbackEnvelopeV2(value, overlaySideCssPx) {
   if (!Number.isFinite(halfExtentCssPx)) throw new RangeError("Feedback extent exceeds the finite range.");
   return Object.freeze({ algorithmVersion: FEEDBACK_ENVELOPE_V2_ALGORITHM, origin: "design-centre",
     configurationKey: canonicalJson({ algorithmVersion: FEEDBACK_ENVELOPE_V2_ALGORITHM,
-      visual: selected, mappings, presentation, response }),
+      visual: selected, mappings, presentation, response,
+      ...(mappingEnabled ? { mappingEnabled, fixedMappingValues } : {}) }),
     overlaySideCssPx, halfExtentCssPx, flubber, grid, face });
 }
 

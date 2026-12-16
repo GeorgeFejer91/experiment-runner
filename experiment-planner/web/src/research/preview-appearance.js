@@ -1,9 +1,30 @@
-import { affectPaletteColor } from "../math.js";
+import { affectPaletteColor, hexToRgb, hsvToRgb, rgbToHsv } from "../math.js";
 
 export const PREVIEW_GREY = "#b7b7b7";
 export const PREVIEW_ANCHORS = Object.freeze(["up", "right", "down", "left"]);
 export const CORNER_LABELS = Object.freeze({ up: "Upper left", right: "Upper right", down: "Lower right", left: "Lower left" });
 export const MAX_RENDERED_HALO_PERCENT = 10000;
+
+export function resolveFeedbackFill(state, mode, mappedColor) {
+  const idle = Math.hypot(state.x, state.y) < 0.005;
+  const { colors, saturation, colorMappingEnabled, saturationMappingEnabled } = state;
+  if (colorMappingEnabled !== false && saturationMappingEnabled !== false) {
+    if (idle) return colors.idle;
+    return mode === "corners" ? previewPaletteColor(state.x, state.y, colors, mode, saturation) : mappedColor;
+  }
+
+  const [idleHue, idleSaturation, idleValue] = rgbToHsv(...hexToRgb(colors.idle));
+  let hue = idleHue;
+  let brightness = idleValue;
+  if (colorMappingEnabled !== false && !idle) {
+    const paletteColor = previewPaletteColor(state.x, state.y, colors, mode, 1);
+    const [paletteHue, paletteSaturation, paletteValue] = rgbToHsv(...paletteColor.match(/\d+/gu).map(Number));
+    if (paletteSaturation > 0) hue = paletteHue;
+    brightness = paletteValue;
+  }
+  const fixedSaturation = saturationMappingEnabled === false ? saturation : idleSaturation * saturation;
+  return `rgb(${hsvToRgb(hue, fixedSaturation, brightness).join(" ")})`;
+}
 
 export function parsePreviewNumber(value, minimum = 0) {
   if ((typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return null;

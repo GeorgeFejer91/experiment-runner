@@ -758,7 +758,7 @@ impl MasterWorker {
             })
             .transpose()?;
         self.state.sample_count += 1;
-        let mappings = &feedback.mappings;
+        let mappings = feedback.mapping_values(x, y);
         let (version, phase, entry_id, execution_id) = if self.evidence_v2() {
             let context = (!self.occurrence.is_empty())
                 .then(|| self.current().map(|step| step.entry_id.clone()))
@@ -777,7 +777,7 @@ impl MasterWorker {
                 Some(self.occurrence.clone()),
             )
         };
-        let mut sample = json!({"schema":"affect-runner-master-sample","version":version,"sequence":self.state.sample_count,"runId":self.state.run_id,"attemptId":self.state.attempt_id,"participantId":self.state.participant_id,"recipeSourceByteSha256":self.state.recipe_source_byte_sha256,"planIdentitySha256":self.state.plan_identity_sha256,"phase":phase,"entryId":entry_id,"executionId":execution_id,"monotonicMs":self.elapsed(),"lslTimeSeconds":lsl,"mediaTimeMs":self.state.media_time_ms,"sampleRateHz":self.prepared.loaded.recipe.policy().sampling_frequency_hz,"scheduledElapsedMs":due.scheduled_elapsed.as_secs_f64()*1000.,"observedElapsedMs":due.observed_elapsed.as_secs_f64()*1000.,"schedulerLatenessMs":due.lateness.as_secs_f64()*1000.,"schedulerJitterMs":due.jitter_ms,"stateAnchorAgeMs":now.saturating_duration_since(self.response.anchor).as_secs_f64()*1000.,"missedSlotsBefore":due.missed_slots_before,"valence":x,"arousal":y,"radius":radius,"angleDegrees":angle,"inputActive":active,"animationActive":animation,"inputKind":feedback.input.kind,"feedbackVisible":feedback_presented && !feedback.visual.hide_feedback,"oscillationFrequency":mappings.oscillation_frequency.evaluate(x,y),"edgeSmoothness":mappings.edge_smoothness.evaluate(x,y),"projectionAmplitude":mappings.projection_amplitude.evaluate(x,y),"pulseSynchrony":mappings.pulse_synchrony.evaluate(x,y),"waveSizeVariation":mappings.wave_size_variation.evaluate(x,y),"saturation":mappings.saturation.evaluate(x,y)});
+        let mut sample = json!({"schema":"affect-runner-master-sample","version":version,"sequence":self.state.sample_count,"runId":self.state.run_id,"attemptId":self.state.attempt_id,"participantId":self.state.participant_id,"recipeSourceByteSha256":self.state.recipe_source_byte_sha256,"planIdentitySha256":self.state.plan_identity_sha256,"phase":phase,"entryId":entry_id,"executionId":execution_id,"monotonicMs":self.elapsed(),"lslTimeSeconds":lsl,"mediaTimeMs":self.state.media_time_ms,"sampleRateHz":self.prepared.loaded.recipe.policy().sampling_frequency_hz,"scheduledElapsedMs":due.scheduled_elapsed.as_secs_f64()*1000.,"observedElapsedMs":due.observed_elapsed.as_secs_f64()*1000.,"schedulerLatenessMs":due.lateness.as_secs_f64()*1000.,"schedulerJitterMs":due.jitter_ms,"stateAnchorAgeMs":now.saturating_duration_since(self.response.anchor).as_secs_f64()*1000.,"missedSlotsBefore":due.missed_slots_before,"valence":x,"arousal":y,"radius":radius,"angleDegrees":angle,"inputActive":active,"animationActive":animation,"inputKind":feedback.input.kind,"feedbackVisible":feedback_presented && !feedback.visual.hide_feedback,"oscillationFrequency":mappings.oscillation_frequency,"edgeSmoothness":mappings.edge_smoothness,"projectionAmplitude":mappings.projection_amplitude,"pulseSynchrony":mappings.pulse_synchrony,"waveSizeVariation":mappings.wave_size_variation,"saturation":mappings.saturation});
         if version == 1 {
             sample.as_object_mut().unwrap().remove("phase");
         }
