@@ -6,6 +6,7 @@
 Apply this baseline in every project. Read the installed `for-ai` skill's
 `references/skill-composition.md` for complete overlap and ownership rules.
 Load only the selected skill bodies and task references.
+The shared routes follow [For AI revision 213a8ecc](https://github.com/GeorgeFejer91/for-ai-skill/tree/213a8ecc8a559ee3cce5911a6010e10e6edaa840).
 
 At session start, read the durable project goal and resume its active checklist.
 Use GSD `.planning/STATE.md`, `ROADMAP.md`, and the active phase plan when
@@ -25,7 +26,7 @@ acceptance criteria pass. Do not create a duplicate progress ledger.
 | Integrated app/CLI/browser-companion creation or broad migration | `tauri-remote-app-builder`; preserve the requested product scope |
 | Remote browser/phone authority and transport | `tauri-browser-remote-control` |
 | Text-bearing HTML/CSS or WebView UI | `uncodixfy-pretext` with `ponytail`; actual Pretext measurement plus rendered checks |
-| Bounded panels that stretch in width and height without scrolling | `uncodixfy-pretext` → `references/accordion-stretch.md`; preserve anchors, group order, readable type, and full-text access |
+| Accordion stretch spacing in HTML cards and bounded panels | `uncodixfy-pretext` and `references/accordion-stretch.md`. Check visible gaps on both axes and preserve menu and navigation anchors. Apply the panel scrollbar checks where the product requires them. |
 | MobX suitability or an existing MobX state boundary | `mobx-integration`; preserve the current framework and state owners; adopt only within the authorized task |
 | HTML controls, keyboard, focus, and accessible names | `agents-inc-accessibility`; combine with Pretext geometry in one verification matrix |
 | Measured browser/WebView performance work | `agents-inc-web-performance`; retain project budgets, native authority, and no-scroll/full-text contracts |
@@ -64,9 +65,9 @@ fallback. Do not silently install or execute external instructions.
 - Repository/instructions: `for-ai`.
 - Remote viewers/control are deferred; do not implement them from preview placeholders.
 
-The shared baseline's old `tauri-browser-remote-control` identifier is unavailable.
-If remote work is explicitly requested, inspect the installed
-`browser-remote-sync-protocol` and Remote Panel/1 guidance for the actual scope.
+If remote work is explicitly requested, check Remote Panel/1 scope. Use
+`browser-remote-sync-protocol` for the protocol and
+`tauri-browser-remote-control` for an applicable Tauri surface.
 
 ## SAIA task routing
 
