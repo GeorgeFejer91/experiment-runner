@@ -486,6 +486,16 @@ Runner's nonrecording validation view. The branch and installer are local.
 The compatibility change is local on `codex/mp4-chrome-qualification` at
 `7a0e5d7`. Detailed evidence is under `.for-ai-local/recipe-json-format/`.
 
+## Mapped Flubber at neutral — 2026-12-16
+
+- [x] Removed the Base color override around zero. The new neutral-frame
+  test failed before the fix. All 278 tests and the desktop frontend build
+  passed at `c534d02` on `codex/mp4-chrome-qualification`. Chrome rendered
+  RGB (128, 64, 64) on the interval and playing MP4 in the nonrecording
+  traversal of synthetic Ledger master `5f0e08893ff0`. Host replies were
+  simulated. Ledger owns the joint evidence in `.for-ai-local/flubber-origin/`.
+  No install or push. Desktop recording verification remains open.
+
 ## Saved Visual Feedback mapping switches — 2026-12-16
 
 - Runner accepts Ledger P5 v4 in JavaScript and Rust. It applies the six

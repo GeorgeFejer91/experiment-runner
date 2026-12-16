@@ -16,6 +16,16 @@ const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 const inside = (box, screen) => box.x >= -1e-8 && box.y >= -1e-8
   && box.x + box.width <= screen.width + 1e-8 && box.y + box.height <= screen.height + 1e-8;
 
+test("the neutral Flubber frame uses the saved corner palette and saturation", async () => {
+  const { recipe } = await load("planner-recipe-current-v1");
+  const feedback = structuredClone(recipe.segments.P5);
+  feedback.presentation.colorAnchors = "corners";
+  Object.assign(feedback.visual.colors, { up: "#ff0000", right: "#00ff00", down: "#0000ff", left: "#ff0000", idle: "#0000ff" });
+  Object.assign(feedback.mappings.saturation, { drivenBy: "radius", min: 0, max: 1, reverse: true });
+  const state = runnerMasterFeedbackState(feedback);
+  assert.equal(resolveFeedbackFill(state, state.colorAnchorMode), "rgb(128 64 64)");
+});
+
 test("P5 v4 fixes disabled feedback properties and bounds the chosen amplitude", async () => {
   const { recipe } = await load("planner-recipe-current-v1");
   const previous = recipe.segments.P5;
