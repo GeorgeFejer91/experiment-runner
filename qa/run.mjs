@@ -1,21 +1,24 @@
 import { spawn, execFileSync } from 'node:child_process';
-import { readFile,writeFile,mkdir,readdir } from 'node:fs/promises';
+import { cp, readFile,writeFile,mkdir,readdir } from 'node:fs/promises';
 import { dirname,resolve,join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 if(process.env.RUNNER_ENVIRONMENT!=='github-hosted') throw Error('Disposable CI only');
 const exe=process.argv[2],vlc=exe.endsWith('vlc-experiment.exe');
-const file=resolve('qa/study/ledger.json'),folder=dirname(file);
+const root=dirname(exe), folder=join(root,'workspace'), file=join(folder,'ledger.json');
+await mkdir(join(root,'resources'),{recursive:true});
+await writeFile(join(root,'resources','affect-research-suite-root.json'),'{"schema":"AffectResearchSuiteRootV1","version":1}\\n'.replace('\\n','\n'),{flag:'wx'});
+await cp(resolve('qa/study'),folder,{recursive:true});
 const hash=async p=>createHash('sha256').update(await readFile(p)).digest('hex');
 const digest=await hash(file);
 assert.equal(digest,'c7c351c600097a937fddacf2e121455c15a45cfc53e89a4e0319f807a03becca');
-const profile=join(process.env.APPDATA,'io.github.georgefejer91.affecttracker.runner');
+const profile=join(root,'state','runner','app-data');
 await mkdir(profile,{recursive:true});
 if(!vlc)await writeFile(join(profile,'runner-previous-experiment.json'),JSON.stringify({version:1,path:file}),{flag:'wx'});
-console.log('Study',digest,'installed',await hash(exe));
+await writeFile('study-path.txt',folder); console.log('Study',digest,'installed',await hash(exe));
 const port=9489;
-const app=spawn(exe,vlc?[file]:[],{env:{...process.env, WEBVIEW2_USER_DATA_FOLDER:join(process.env.RUNNER_TEMP,'session-webview'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-address=127.0.0.1 --remote-debugging-port='+port},stdio:'ignore'});
+const app=spawn(exe,vlc?[file]:[],{env:{...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --remote-debugging-address=127.0.0.1'},stdio:'ignore'});
 let ws,evaluate;
 const until=async(fn,why,n=180)=>{ for(let i=0;i<n;i++){if(app.exitCode!=null) throw Error('exit '+app.exitCode);const x=await fn();if(x)return x;await sleep(210);}throw Error(why);};
 const summary=`({error:q('runner-error')?.innerText, launch:q('runner-launch-status')?.innerText,participant:q('runner-participant')?.value,variant:q('runner-variant')?.value,preflight:q('runner-preflight')?.innerText,input:q('runner-input-status')?.innerText,record:q('runner-record-status')?.innerText,view:document.body.innerText.slice(0,700)})`;
@@ -30,7 +33,7 @@ try{
  if($p.MainWindowHandle){
  Add-Type -AssemblyName UIAutomationClient
  $win=[Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle)
- $win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) | Select-Object -First 14 |ForEach-Object {Write-Host $_.Current.Name}
+ $win.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition) | Select-Object -First 60 |ForEach-Object {Write-Host $_.Current.AutomationId $_.Current.Name}
  }
  exit 0`],{stdio:'inherit'});
  const page=await until(async()=>{try{const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();const titles=JSON.stringify(pages.map(p=>[p.type,p.title,p.url.slice(0,90)]));if(lastPage!==titles)console.log('WebView',lastPage=titles);return pages.find(x=>x.title==='Experiment Runner'||x.url.includes('tauri.localhost')||x.title.includes('Ledger experiment'));}catch(e){if(!lastPage)console.log('WebView startup',lastPage=e.message,e.cause?.message);}},'WebView2 target',95);
