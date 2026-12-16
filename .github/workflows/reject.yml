@@ -25,7 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 49802831557 --name experiment-runner-windows --dir bundle
+          gh run download 49822191628 --name experiment-runner-windows --dir bundle
           if ($LASTEXITCODE) {throw 'No tested installer'}
 
       - name: Reject study before playback or acquisition
