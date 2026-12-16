@@ -1,7 +1,7 @@
-name: Installed synthetic Ledger session
+name: Verify fixed saturation from the published installer
 on:
   push:
-    branches: [codex/ledger-reality]
+    branches: [codex/ledger-reality-fixed]
 permissions:
   contents: read
   actions: read
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        renderer: [grid, flubber, procedural-face]
+        renderer: [flubber]
     env:
       RENDERER: ${{ matrix.renderer }}
     runs-on: windows-2025
@@ -25,7 +25,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 49822191628 --name experiment-runner-windows --dir bundle
+          gh release download v0.4.0-alpha.1-build.2 --pattern Experiment_Runner_0.4.0-alpha.1_x64-setup.exe --dir bundle
           if ($LASTEXITCODE) {throw 'No tested installer'}
           python -m pip install pyxdf==1.18.0 pylsl==1.20.1
       - name: Real input, observed playback, session outputs and independent LSL and XDF checks
@@ -36,7 +36,7 @@ jobs:
           $setup=$setups[0].FullName
           $exe=Join-Path $env:LOCALAPPDATA 'Experiment Runner/affect-runner.exe'
           if (Test-Path $exe) {throw 'Must be a fresh image'}
-          Get-FileHash $setup | Format-List
+          if ((Get-FileHash $setup).Hash -ne 'def4330a781af471a364e8a15846fffc6038e29b4b2497adb7839395bfc789a5'){throw 'Public download hash mismatch'}
           $p=Start-Process $setup '/S' -WindowStyle Hidden -Wait -PassThru
           if($p.ExitCode -or !(Test-Path $exe)){throw 'Installer failed'}
           python -u qa/observe.py $exe
