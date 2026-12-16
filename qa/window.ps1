@@ -65,10 +65,6 @@ try{
     $variant=Wait-RunnerControl 'runner-variant-button'
     if($variant.Current.Name -notmatch 'Repeated and interval edges'){throw 'Wrong selection'}
     Write-Host $variant.Current.Name
-    Invoke-RunnerClick 'runner-settings'
-    Invoke-RunnerClick 'runner-record-start'
-    $null=Wait-RunnerControl 'runner-record-stop'
-    Close-RunnerDialog
     Invoke-RunnerClick 'runner-launch'
     Invoke-RunnerClick '=Study languages'
     Invoke-RunnerClick '=en'
@@ -76,6 +72,8 @@ try{
     Start-Sleep 2
     Show-RunnerView
     Invoke-RunnerClick 'runner-preparation-settings'
+    Invoke-RunnerClick 'runner-record-start'
+    $null=Wait-RunnerControl 'runner-record-stop'
     Invoke-RunnerClick 'runner-test'
     & "$PSScriptRoot/key.ps1" -Target $Target -Keys '38,39,40,37'
     Start-Sleep 1
