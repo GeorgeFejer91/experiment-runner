@@ -104,10 +104,21 @@ try{
     }
     if(!$dlg){throw "File picker not found $($cur.Current.ClassName) $($cur.Current.Name)"}
     $els=$dlg.FindAll([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.Condition]::TrueCondition)
-    $edit=$els|Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Edit' -and ($_.Current.Name -match '^File name' -or $_.Current.AutomationId -eq '1148')}|Select-Object -First 1
-    $accept=$els|Where-Object {$_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' -and $_.Current.AutomationId -eq '1' -and $_.Current.Name -match 'Open|Select'}|Select-Object -First 1
-    if(!$edit -or !$accept){$els|ForEach-Object {Write-Host $_.Current.AutomationId $_.Current.Name}; throw 'Cannot identify file picker controls'}
-    $edit.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($Study)
+    $edit=$null
+    foreach($el in $els){
+        if($el.Current.AutomationId -eq '1148'){
+            Write-Host "Filename field $($el.Current.ControlType.ProgrammaticName)"
+            try{
+                $vp=$el.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+                if(!$vp.Current.IsReadOnly){$edit=$vp}
+            }catch{}
+        }
+    }
+    $accept=$els|Where-Object {$_.Current.AutomationId -eq '1' -and $_.Current.Name -match 'Open|Select'}|Select-Object -First 1
+    if(!$edit -or !$accept){throw "Missing file field $edit or button $accept"}
+    $edit.SetValue($Study)
+    Start-Sleep -Milliseconds 250
+    if($edit.Current.Value -ne $Study){throw 'File mismatch'}
     $accept.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     Start-Sleep 2
 
