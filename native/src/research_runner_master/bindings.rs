@@ -3,7 +3,7 @@ use super::PreparedMaster;
 use crate::{
     research_error::{CommandError, ResearchResult},
     research_workspace::{
-        NativeMediaGrant, RunnerVideoBinding, RunnerVideoBindingV3, WorkspaceService,
+        MediaUrlReceipt, RunnerVideoBinding, RunnerVideoBindingV3, WorkspaceService,
     },
 };
 
@@ -53,17 +53,11 @@ impl MasterVideoBinding {
         };
         asset["assetId"] == *id && asset["sourceRelativePath"] == *path
     }
-    pub(crate) fn workspace_file_id(&self) -> &str {
-        match self {
-            Self::Historical(value) => &value.workspace_file_id,
-            Self::V3(value) => &value.workspace_file_id,
-        }
-    }
-    pub(crate) fn issue_grant(
+    pub(crate) fn issue_html_url(
         &self,
         workspace: &WorkspaceService,
         workspace_id: &str,
-    ) -> ResearchResult<NativeMediaGrant> {
+    ) -> ResearchResult<MediaUrlReceipt> {
         let (id, hash, bytes, mime) = match self {
             Self::Historical(value) => (
                 &value.workspace_file_id,
@@ -78,6 +72,6 @@ impl MasterVideoBinding {
                 &value.mime_type,
             ),
         };
-        workspace.issue_native_media_grant(workspace_id, id, hash, bytes, mime)
+        workspace.issue_media_url(workspace_id, id, hash, bytes, mime)
     }
 }

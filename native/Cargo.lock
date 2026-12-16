@@ -25,6 +25,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
+ "tauri-runtime-wry",
  "time",
  "unicode-normalization",
  "unicode-segmentation",

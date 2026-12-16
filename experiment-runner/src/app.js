@@ -1,5 +1,5 @@
 import { runnerMarkup } from "./view.js";
-import { createRunnerHtmlVideoPlayer } from "./html-video-player.js";
+import { attestRunnerHtmlVideo, createRunnerHtmlVideoPlayer } from "./html-video-player.js";
 import { plannerRecipeTransportText } from "../../experiment-planner/web/src/research/planner-recipe-transport.js";
 import { readRunnerRecipe, resolveRunnerSelection, resolveLanguageSelectionTraversalStepV1, runnerFeedbackState, runnerLanguageTree, runnerInput, runnerMasterFeedbackState } from "./recipe.js";
 import { NativePackageProtocolAdapter } from "../../experiment-planner/web/src/research/native-package-protocol.js";
@@ -45,6 +45,7 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
   if (identity?.schema !== "affect-research-desktop-identity" || identity.version !== 1 || identity.program !== "runner") throw new Error("Open this interface with the Experiment Runner executable.");
   const browserMode = identity.platform === "browser";
   const query = (id) => root.querySelector(`#${id}`);
+  query("runner-preparation-settings").hidden = browserMode;
   const text = (id, value) => { query(id).textContent = value; };
   const value = (id) => query(id).value;
   const now = () => windowObject.performance?.now?.() ?? Date.now();
@@ -53,6 +54,7 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
   const listen = (element, event, fn, options) => { element.addEventListener(event, fn, options); listeners.push(() => element.removeEventListener(event, fn, options)); };
   let recipe = null, workspace = null, selection = null, path = [], inputReceipt = null;
   let preflight = null, revision = 0, regionEpoch = 0, destroyed = false, busy = false;
+  let awaitingInputTest = false;
   let capability = null, discovery = null, recorder = null, questionnaire = null;
   let recentExperiments = null, participantManual = false;
   let focusAfterAction = null;
@@ -265,6 +267,7 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
   listeners.push(subscribeAbort(requestAbort));
   function invalidate() {
     revision += 1; preflight = null; selection = null; inputReceipt = null;
+    awaitingInputTest = false;
     questionnairePreview = null; validationPreview = null;
     clearValidationPlayback();
     text("runner-preflight", "Check the current participant, language and media before starting."); renderControls();
@@ -946,8 +949,8 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
     query("runner-launch").disabled ||= Boolean(recipe?.recipe && (!value("runner-variant") || recipe.recipe.presentationTarget !== "desktop-screen"));
     query("runner-sequence-preview").disabled = busy || protocol.active || !recipe || !participantPicker.participantId;
     query("runner-preview-language-reset").disabled = busy || protocol.active || !recipe;
-    query("runner-prepare").disabled = busy || protocol.active || !recipe;
-    query("runner-prepare").hidden = [2, 3, 4, 5, 6].includes(recipe?.recipe?.version);
+    query("runner-prepare").disabled = busy || protocol.active || !recipe || (awaitingInputTest && !inputReceipt);
+    query("runner-prepare").hidden = !awaitingInputTest && [2, 3, 4, 5, 6].includes(recipe?.recipe?.version);
     for (const id of ["runner-professor", "runner-controller", "runner-remote", "runner-settings", "runner-preparation-settings", "runner-back"]) query(id).disabled = busy || protocol.active;
     query("runner-controller").disabled ||= recorder?.active === true;
     query("runner-check").disabled = busy || protocol.active || !recipe || !workspace?.selected || !value("runner-participant") || !path.length;
@@ -1124,6 +1127,17 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
       const scan = await invoke("research_runner_master_rescan", { workspaceId: currentWorkspace.workspaceId, sourceText: plannerRecipeTransportText(currentRecipe) });
       if (destroyed || generation !== revision) return;
       if (scan.workspaceId !== currentWorkspace.workspaceId) throw new Error("Master media scan belongs to another workspace.");
+      const isCurrent = () => !destroyed && generation === revision && !abortPending;
+      for (const stimulus of scan.stimuli) {
+        if (!isCurrent()) return;
+        try {
+          await attestRunnerHtmlVideo(invoke, scan.workspaceId, stimulus, isCurrent);
+        } catch (error) {
+          if (!isCurrent()) return;
+          throw new Error(`${stimulus.displayName}: ${messageOf(error)}`, { cause: error });
+        }
+      }
+      if (!isCurrent()) return;
       const validation = query("runner-validation").checked;
       const preflightResponse = await invoke(validation ? "research_runner_master_validation_preflight" : "research_runner_master_preflight", { request: { workspaceId: currentWorkspace.workspaceId, sourceText: plannerRecipeTransportText(currentRecipe),
         participantId: participantId(), selector: candidate.selector } });
@@ -1412,7 +1426,11 @@ export async function bootRunner(root, { invoke, windowObject = window, pollMs =
       }
       const status = await invoke("research_input_status");
       inputReceipt = status.receipt;
-      if (!inputReceipt) throw new Error("The configured input needs a fresh test. Open Session settings, test all four directions, then continue.");
+      awaitingInputTest = !inputReceipt;
+      if (awaitingInputTest) {
+        focusAfterAction = query("runner-preparation-settings");
+        throw new Error("The configured input needs a fresh test. Open Session settings, test all four directions, then continue.");
+      }
     }
     if (abortPending) return;
     const participant = ![2, 3, 4, 5, 6].includes(recipe.recipe?.version) && disposition === "new-attempt" ? participantRecord() : null;

@@ -16,7 +16,7 @@ use crate::{
     research_native_protocol::{input_mailbox::ProtocolInputMailbox, runtime::CompanionLease},
     research_recorder::RecorderService,
     research_timing::DeadlineClock,
-    research_workspace::WorkspaceService,
+    research_workspace::{MediaUrlReceipt, WorkspaceService},
 };
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -39,6 +39,7 @@ pub(crate) struct MasterWorker {
     recorder: Arc<RecorderService>,
     _lease: CompanionLease,
     pub public: Arc<Mutex<MasterStatus>>,
+    pub(crate) video_url: Arc<Mutex<Option<MediaUrlReceipt>>>,
     state: MasterStatus,
     response: ResponseState,
     markers: MasterMarkers,
@@ -48,7 +49,6 @@ pub(crate) struct MasterWorker {
     transition_started: Instant,
     occurrence: String,
     opened: bool,
-    bound_file: Option<String>,
     clock: Option<DeadlineClock>,
     interval_deadline: Option<Instant>,
     answers: FormAnswers,
@@ -161,6 +161,7 @@ impl MasterWorker {
             recorder,
             _lease: lease,
             public: Arc::new(Mutex::new(state.clone())),
+            video_url: Arc::new(Mutex::new(None)),
             state,
             response,
             markers,
@@ -170,7 +171,6 @@ impl MasterWorker {
             transition_started: now,
             occurrence: String::new(),
             opened: false,
-            bound_file: None,
             clock,
             interval_deadline: None,
             answers: Default::default(),
@@ -558,16 +558,15 @@ impl MasterWorker {
                 invalid("The video occurrence has no exact native asset/location binding.")
             })?
             .clone();
-        let bound_file = binding.workspace_file_id().to_owned();
         let workspace = Arc::clone(&self.workspace);
         let workspace_id = self.workspace_id.clone();
         // Full-attempt sampling continues while the current file identity is
         // revalidated. Preparing has occurrence context but never claims play.
         self.state.phase = MasterPhase::Preparing;
-        let _grant = self.perform_while_sampling("master-media-verification", move || {
-            binding.issue_grant(&workspace, &workspace_id)
+        let grant = self.perform_while_sampling("master-media-verification", move || {
+            binding.issue_html_url(&workspace, &workspace_id)
         })?;
-        self.bound_file = Some(bound_file);
+        *lock(&self.video_url) = Some(grant);
         // No position has been observed yet; entering the step is not playback.
         self.state.media_time_ms = None;
         Ok(())
@@ -956,7 +955,10 @@ impl MasterWorker {
         result
     }
     fn stop_media(&mut self) -> ResearchResult<()> {
-        self.bound_file = None;
+        if let Some(grant) = lock(&self.video_url).take() {
+            self.workspace
+                .release_media_url(&self.workspace_id, &grant.media_grant_id);
+        }
         Ok(())
     }
     fn next(&mut self) -> ResearchResult<()> {

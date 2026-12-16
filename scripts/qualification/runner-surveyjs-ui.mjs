@@ -15,8 +15,9 @@ import { plannerRecipeTransportText } from "../../experiment-planner/web/src/res
 const [browser, destination, onlyCase, recipeVersion = "4"] = process.argv.slice(2);
 assert.ok(browser && destination);
 assert.ok(["2", "3", "4", "5", "6"].includes(recipeVersion));
-assert.ok(onlyCase === undefined || onlyCase === "all" || /^(en|de)-(form|flow|stop|dispose|validation-flow)$/u.test(onlyCase));
+assert.ok(onlyCase === undefined || onlyCase === "all" || /^(en|de)-(form|flow|stop|dispose|validation-flow|input-retry)$/u.test(onlyCase));
 assert.ok(!onlyCase?.endsWith("validation-flow") || recipeVersion === "6");
+assert.ok(!onlyCase?.endsWith("input-retry") || recipeVersion === "6");
 const root = resolve(import.meta.dirname, "../.."), output = resolve(destination);
 await mkdir(output);
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -39,6 +40,7 @@ import {plannerRecipeTransportText} from './experiment-planner/web/src/research/
 import {checkSurveyData} from './experiment-planner/web/src/research/surveyjs-engine.js';
 import {validateFormAnswers} from './experiment-planner/web/src/research/form-definition.js';
 import {validateQuestionnaireAnswers} from './experiment-planner/web/src/research/questionnaires.js';
+import {measureNaturalWidth,prepareWithSegments} from '@chenglou/pretext';
 const params=new URL(location.href).searchParams,language=params.get('language'),mode=params.get('case'),masterVersion=Number(params.get('version'));
 const validationMode=mode.startsWith('validation-'),scenario=validationMode?mode.slice('validation-'.length):mode;
 const checks=[],calls=[],errors=[],submissions=[];
@@ -49,6 +51,14 @@ addEventListener('error',event=>errors.push(event.message));
 addEventListener('unhandledrejection',event=>errors.push(String(event.reason)));
 document.body.innerHTML='<div id="experiment-runner"></div>';
 const root=document.querySelector('#experiment-runner'),q=id=>root.querySelector('#'+id);
+const checkButton=(id,label)=>{
+ const button=q(id),box=button.getBoundingClientRect(),style=getComputedStyle(button);
+ check(box.width>0&&box.height>0&&box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight,label+' is visible in the viewport');
+ const prepared=prepareWithSegments(button.textContent,style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily,{letterSpacing:parseFloat(style.letterSpacing)||0});
+ const innerWidthPx=button.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+ check(measureNaturalWidth(prepared)<=innerWidthPx+1,label+' fits at the rendered font size');
+};
+let inputReady=scenario!=='input-retry';
 let app,plan,status,fullscreen=false,holdDraft=false,releaseDraft,holdPoll=false,releasePoll,rejectSubmit=false,nativeAbort,unsubscribed=false,holdStart=false,releaseStart,holdStop=false,releaseStop,rejectStop=false;
 const escape=options=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true,...options}));
 const selected=()=>resolveRunnerSelection(app.recipe,'P001',['both',language],'variant-1');
@@ -72,7 +82,8 @@ const invoke=async(command,args)=>{
   case 'research_recorder_status':return{available:false,active:false,phase:'idle'};
   case 'research_input_cancel_setup':return{};
   case 'research_input_set_region':return{runReady:true};
-  case 'research_input_status':return{receipt:{receiptId:'synthetic-input'},remainingDirections:[]};
+  case 'research_input_begin_test':return{};
+  case 'research_input_status':return inputReady?{receipt:{receiptId:'synthetic-input'},remainingDirections:[]}:{phase:'testing',receipt:null,remainingDirections:['left','right','up','down']};
   case 'research_runner_fullscreen':fullscreen=args.fullscreen;return;
   case 'research_runner_master_plan':return selected();
   case 'research_runner_master_rescan':return{workspaceId:'synthetic-workspace',stimuli:[]};
@@ -175,6 +186,8 @@ try{
  check(escape({altKey:true}),'windowed Alt+Esc is not consumed');nativeAbort();await tick();
  check(!fullscreen&&commandCount('stop')===0,'windowed DOM/native shortcuts cannot abort');
  q('runner-launch').click();await until(()=>fullscreen&&!q('runner-preparation').hidden,'fullscreen preparation');
+ await document.fonts.ready;
+ checkButton('runner-preparation-settings','Session settings');
  q('runner-preparation-settings').click();check(q('runner-settings-dialog').open,'preparation dialog opened');
  check(!escape({altKey:true}),'fullscreen Alt+Esc consumed before dialog handling');
  escape({altKey:true,repeat:true});nativeAbort();
@@ -187,6 +200,22 @@ try{
  check(q('runner-preparation-title').textContent==='Experiment language','preparation requests only experiment language');
  if(scenario==='dispose')holdStart=true;
  for(const option of ['both',language]){q('runner-language').querySelector('[data-language-option="'+option+'"]').click();await tick();}
+ if(scenario==='input-retry'){
+  await until(()=>!q('runner-error').hidden&&!q('runner-preparation-settings').disabled,'input check blocks Start');
+  check(!status,'missing input receipt creates no attempt');
+  check(document.activeElement===q('runner-preparation-settings'),'input error focuses Session settings');
+  checkButton('runner-prepare','Continue');
+  check(q('runner-prepare').disabled,'Continue waits for the input receipt');
+  q('runner-preparation-settings').click();q('runner-test').click();
+  await until(()=>calls.some(call=>call.command==='research_input_begin_test'),'configured input test opened');
+  inputReady=true;
+  await until(()=>q('runner-input-status').textContent==='All directions tested. Input ready.','direction test acknowledged');
+  q('runner-settings-dialog').querySelector('[data-close-dialog]').click();
+  check(!status,'closing settings keeps the session in preparation');
+  check(!q('runner-prepare').disabled,'Continue is ready after the input test');
+  q('runner-prepare').click();
+  await until(()=>q('runner-prepare').hidden,'Continue is withdrawn on retry');
+ }
  if(scenario==='dispose'){
   await until(()=>releaseStart,'native Start acknowledgement pending');nativeAbort();releaseStart();
   await until(()=>!fullscreen&&!q('runner-launch').disabled,'pending Start is aborted after acknowledgement');
@@ -366,6 +395,7 @@ async function connectDebugger(profile) {
 }
 try {
   const modes = ["form", "flow", "stop", "dispose", ...(recipeVersion === "6" ? ["validation-flow"] : [])];
+  if (recipeVersion === "6") modes.push("input-retry");
   for (const language of ["en", "de"]) for (const mode of modes) {
     if (onlyCase !== undefined && onlyCase !== "all" && onlyCase !== `${language}-${mode}`) continue;
     const name = `${language}-${mode}`, profile = await mkdtemp(join(output, "profile-"));

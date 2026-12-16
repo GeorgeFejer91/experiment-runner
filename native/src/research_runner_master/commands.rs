@@ -88,18 +88,27 @@ pub async fn research_runner_master_html_video_url(
     window: WebviewWindow,
     workspace: State<'_, Arc<WorkspaceService>>,
     runtime: State<'_, Arc<PackageProtocolRuntime>>,
+    master: State<'_, Arc<MasterRuntime>>,
     request: MasterHtmlVideoRequest,
 ) -> ResearchResult<MediaUrlReceipt> {
     authorize(&window)?;
     let workspace = Arc::clone(&workspace);
     let runtime = Arc::clone(&runtime);
+    let master = Arc::clone(&master);
     tauri::async_runtime::spawn_blocking(move || {
+        let prepared = PreparedMaster::read(
+            &request.source_text,
+            &request.participant_id,
+            request.selector,
+        )?;
+        if let Some(receipt) = master.current_video_url(
+            &request.workspace_id,
+            &prepared.plan.plan_identity_sha256,
+            request.protocol_step_position,
+        )? {
+            return Ok(receipt);
+        }
         runtime.while_idle(|| {
-            let prepared = PreparedMaster::read(
-                &request.source_text,
-                &request.participant_id,
-                request.selector,
-            )?;
             let step = prepared
                 .plan
                 .steps

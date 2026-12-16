@@ -52,7 +52,7 @@ export function runnerMarkup() {
           </div><p>Names are used to derive a two-character participant code, then cleared before acquisition.</p></fieldset>
           <button id="runner-prepare" class="primary-action">Continue</button>
         </div>
-        <button id="runner-back" class="runner-text-button">Back to launcher</button><button id="runner-preparation-settings" class="runner-text-button">Session settings</button>
+        <button id="runner-back" class="runner-text-button">Back to launcher</button><button id="runner-preparation-settings" class="runner-text-button" aria-haspopup="dialog">Session settings</button>
       </section>
       <section id="runner-stage" class="run-stage" hidden><section class="stimulus-stage" aria-label="Video"><div id="run-native-video-host" class="native-video-host" hidden></div><p id="run-stimulus-placeholder"></p></section>
         <aside class="run-feedback-stage" aria-label="Recipe feedback"><div class="research-preview-stage" data-preview-variant="run">${previewOverlayMarkup()}</div><p id="runner-feedback-label" hidden>Feedback follows the recipe</p></aside>

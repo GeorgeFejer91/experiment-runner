@@ -27,6 +27,14 @@ test("complete feedback preserves both generations and all configured values wit
   }
 });
 
+test("repeat intervals from the Planner are preserved exactly", () => {
+  for (const repeatDelayMs of [5, 70, 3000, 3001, 5000]) {
+    const value = fixture();
+    value.response.repeatDelayMs = repeatDelayMs;
+    assert.equal(validateFeedbackContributionV2(value).response.repeatDelayMs, repeatDelayMs);
+  }
+});
+
 test("every required nested member rejects omission, additions, coercion and unsupported values", () => {
   const groups = [[], ["presentation"], ["presentation", "labels"], ["presentation", "labels", "axes"],
     ["presentation", "labels", "corners"], ["presentation", "halo"], ["response"], ["response", "grid"]];
@@ -49,7 +57,8 @@ test("every required nested member rejects omission, additions, coercion and uns
     [["presentation", "halo", "widthPercent"], "150"], [["presentation", "halo", "gradient"], 1],
     [["presentation", "halo", "steepness"], 0], [["response", "grid", "columns"], 20],
     [["response", "grid", "rows"], 2003], [["response", "fullSpanDurationMs"], 249],
-    [["response", "fullSpanDurationMs"], 250.5], [["response", "repeatDelayMs"], 5001],
+    [["response", "fullSpanDurationMs"], 250.5], [["response", "repeatDelayMs"], 4],
+    [["response", "repeatDelayMs"], 5001], [["response", "repeatDelayMs"], 5.5],
     [["response", "holdRule"], "osRepeat"], [["response", "mode"], "default"],
   ]) {
     const value = fixture(); at(value, path.slice(0, -1))[path.at(-1)] = bad;

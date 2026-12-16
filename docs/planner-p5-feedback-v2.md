@@ -45,7 +45,7 @@ successor fields into a legacy document.
 | Square steps or custom columns/rows | `response.grid.columns`, `.rows` | Odd integers 3–2001. Square n steps each side materializes 2n+1 columns and rows. Only effective dimensions are saved; inactive alternate input text is not configuration |
 | Full-span duration | `response.fullSpanDurationMs` | Whole milliseconds 250–15,000 |
 | Separate presses / repeat while held | `response.holdRule` | `separatePresses` or `repeatWhileHeld` |
-| Repeat interval | `response.repeatDelayMs` | Whole milliseconds 500–5,000; interval after the initial press and between repeats |
+| Repeat interval | `response.repeatDelayMs` | Whole milliseconds 5–5,000 in saved recipes. The current Planner slider offers 5–3,000 ms. This is the interval after the initial press and between repeats. |
 | Six Advanced affect mappings | `mappings` | Exact existing six `FlubberMappingV1` objects; frequency 0–10 Hz, other outputs 0–1; x-axis/y-axis/angle/radius and reverse retain existing meanings |
 | Legacy step, Grid/Flubber visibility and normalized layout | `input.stepSize`, `visual.gridEnabled`, `.flubberEnabled`, `.sizePercent`, `.overlayPosition`, `.lockPosition` | Preserved compatibility values, visibly inactive in V2. They are not additional response, renderer, scale or placement authorities |
 

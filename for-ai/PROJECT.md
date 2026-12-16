@@ -127,6 +127,210 @@ authorization and the existing scientific contracts.
   61 prepared files and 60 originals. The 160 ms VP8 original reached
   playlist end before VLC reported a picture.
 
+## Windows laptop install and launch — 2026-12-08
+
+- [x] Built Experiment Runner `0.4.0-alpha.1` from clean source at
+  `f571193285e3b4c62c6f19687dcde596276bdec4` on
+  `codex/mp4-chrome-qualification`. The local unsigned x64 NSIS installer used
+  a per-user overlay. Windows registered the app and its Start menu shortcut.
+  The installed executable matched the built executable after accounting for
+  Tauri's three-byte NSIS bundle marker.
+- [x] Launched the installed executable on the laptop. Windows UI Automation
+  confirmed a visible, responding launcher with **Load new experiment**
+  enabled and **Start experiment** disabled in the idle state. Build, install,
+  and launch evidence is under `.for-ai-local/windows-install/`.
+
+This verifies a local install and startup on one laptop. The installed recipe
+intake, playback, input, and session recording gates remain open.
+
+## Saved-video preflight repair — 2026-12-08
+
+- [x] Reproduced the exact duration error with a supplied master6 recipe on the
+  prior installed Runner. Its three media files matched the saved hashes and
+  byte lengths. The scan had reset decode evidence, and Runner advanced directly
+  to native catalogue binding without collecting fresh WebView evidence.
+- [x] Runner now submits representative-frame and muted-playback evidence through
+  the workspace adapter before catalogue binding. Ported Ledger's whole-ms
+  duration normalization so fractional WebView durations compare under the
+  same rules used when saving the recipe.
+- [x] Rebuilt and updated the laptop installation. The installed binary in an
+  isolated workspace verified all three original media files against a copy of
+  the recipe. No experiment attempt was started. All 274 Node tests and both
+  frontend builds passed. Local receipts are under `.for-ai-local/video-preflight/`.
+
+Live input, full protocol execution, and XDF reconstruction remain separate
+qualification gates.
+
+## Fullscreen input-test recovery — 2026-12-08
+
+- [x] Reproduced the missing **Session settings** control in the rendered
+  preparation page. Restored access to the existing dialog and keyboard focus
+  on its opener when Start needs an input test. **Continue** becomes available
+  after a valid test receipt and retries the selected language without opting
+  in to any other mode.
+- [x] Updated and reopened Runner on the laptop. The installed WebView2
+  verified three recipe videos and rendered the preparation settings opener
+  and enabled test control in an isolated check. The master6 UI qualification
+  passed in English and German with synthetic native input receipts, including
+  the retry after a missing receipt. A narrow rendering check also passed with
+  enlarged button labels. All 274 Node tests passed. Local receipts are under
+  `.for-ai-local/runner-input-settings/`. The physical test remains a user step.
+
+## Keyboard-arrow test focus — 2026-12-09
+
+- [x] Confirmed the supplied master6 recipe binds all four directions to the
+  corresponding arrow keys. Reproduced the installed input test staying idle
+  with the Runner foreground and focus inside WebView2.
+- [x] The native input service now checks its Tauri focus-event state when
+  starting a test. The installed update entered `testing` with the exact recipe
+  and displayed all four remaining directions. Runner was reopened on the
+  laptop. All 274 Node tests and Rust formatting passed. The focused Rust test
+  build was stopped during dependency compilation. Physical key delivery still
+  requires the operator's test. Receipts are under `.for-ai-local/runner-arrow-test/`.
+
+## Installed arrow-key delivery check — 2026-12-09
+
+- [x] Used an isolated copy of the installed Runner with the supplied recipe.
+  The first operator check produced WebView arrow events while the native
+  checklist stayed empty. The later check observed all four operator arrows in
+  Windows' low-level keyboard stream. Runner's native checklist reached
+  **Input ready** during that check, which also included one injected Right-arrow
+  control. A separate set of four immediate Windows scan-code taps also passed.
+- [x] Reopened the existing installed Runner. The product and recipe required
+  no changes for this check. Receipts are under `.for-ai-local/runner-arrow-desktop/`.
+
+The difference between the two operator input-delivery observations remains
+unresolved. No experiment was started during either diagnostic.
+
+Reinstalled the latest available local `0.4.0-alpha.1` package on request.
+The installer and installed executable matched the keyboard-focus build, and
+the fresh launcher was visible and responding. Reinstall and launch receipts
+are under `.for-ai-local/runner-reinstall/`.
+
+## Native input listener recovery — 2026-12-09
+
+- [x] Observed all four physical arrow presses at the Windows keyboard hook
+  while investigating the recurring setup failure. A controlled delay in an
+  isolated copy reproduced a press reaching WebView2 while the Runner
+  checklist missed it. The prior build retained the same listener epoch when
+  the test was restarted.
+- [x] A fresh keyboard or pointer test now re-registers the native listener,
+  waits for hook readiness off the UI thread, and invalidates previous input
+  receipts. The rebuilt and installed Runner passed the controlled retry with
+  a new listener epoch and all four Windows scan-code taps. The update was
+  relaunched on the laptop. All 274 Node tests and Rust formatting passed.
+  Evidence is under `.for-ai-local/runner-arrow-recurrence/`. No participant
+  attempt was started during qualification.
+- [x] Observed all four physical press and release pairs in Windows and the
+  corresponding progress to **All directions tested. Input ready.** in the
+  updated installed Runner with the operator's recipe.
+
+## Repeated Windows arrow-key checks — 2026-12-09
+
+- [x] Reproduced the reported failure in three armed tests with the exact
+  supplied Master6 recipe. The focused WebView received all four physical
+  arrow keys in each test. The native status showed no accepted directions
+  or last input, with no window blur during the presses.
+- [x] Reproduced the failure in three automated rounds using Windows scan-code
+  taps without a companion low-level hook. A separate Raw Input observer
+  confirmed four complete press and release pairs while the Runner checklist
+  remained empty. Ten earlier automated rounds with a companion low-level
+  hook passed. The observer-assisted result alone could miss the fault.
+- [x] Rebuilt the Windows Runner with the arrow preset routed through the
+  Tauri backend's Raw Input events. The Rust input service owns the test
+  receipt, focus gate, native timestamp and deduplicated rating edges.
+  All six observer-free rounds reached **All directions tested. Input ready.**
+  with fresh receipts across three launcher and three fullscreen tests.
+- [x] Installed and launched the verified local `0.4.0-alpha.1` build.
+  The installed executable matched the new NSIS payload and its Start menu
+  shortcut resolved to the verified executable. All 274 Node tests and Rust
+  formatting checks passed. All 26 native input tests passed, including
+  the Raw Input test for one press and release source in Setup and Run.
+- [x] Observed the operator's installed Runner checklist count each of the
+  four arrow presses and reach **All directions tested. Input ready.** without
+  a companion keyboard hook. The operator confirmed it worked. The
+  verification stopped at input readiness.
+  Baseline traces are in `.for-ai-local/runner-arrow-recurrence/`. Build,
+  repeat-test and install receipts are in `.for-ai-local/runner-arrow-raw/`.
+  The checkout remains on `codex/mp4-chrome-qualification` at `b6f58dc`
+  with local changes. No participant attempt was started.
+
+## Installed playback and recorded arrow input — 2026-12-09
+
+- [x] Tested the exact December 9 Master6 recipe in an isolated local
+  validation workspace. The installed build passed the native arrow check
+  and started the attempt, but rejected the first video URL with
+  `run_already_active`. The IPC trace identifies the playback request; the
+  attempt's native journal contains a session start and partial outcome.
+- [x] Rebuilt Runner so the active native occurrence hands its verified media
+  URL to the WebView and releases the grant when the occurrence ends.
+  The same recipe completed all six planned steps. All three 1080p clips
+  started, advanced and ended. The native input journal records one press
+  and release per direction on each clip, all within the corresponding
+  native video start and end timestamps.
+- [x] Verified the finalized checksums of the input journal, event journal
+  and sample CSV. Installed and launched the tested build, verified the
+  executable and Start menu shortcut, and confirmed the launcher controls
+  after recipe loading. All 274 Node tests and Rust formatting passed.
+  The test used guarded Windows keyboard taps and was labeled local
+  validation. Logs and isolated artifacts are under
+  `.for-ai-local/runner-playback-input/`.
+
+## Installed keyboard recipe feedback check — 2026-12-12
+
+- [x] Tested the exact `video-affect-study-recipe_keyboard.json` in an isolated
+  copy of installed Windows Runner `0.4.0-alpha.1` (executable SHA-256 starts
+  `4d7e0029739f`, recipe SHA-256 starts `4be13bd24ff6`). The installed app
+  rejected it at load. The recipe reader identified `repeatDelayMs: 70`
+  outside the supported 500–5,000 ms range.
+- [x] Recompiled an isolated diagnostic copy with a 500 ms interval and
+  verified every other recipe setting matched. The native local validation
+  attempt completed, with Flubber visible and the grid hidden while both
+  video clocks advanced. The separate `video-affect-study-recipe_grid.json`
+  showed the affect grid while its first video played. The original Grid
+  playback report for the keyboard recipe remains unreproduced.
+- Local receipts and playback screenshots are under
+  `.for-ai-local/runner-keyboard-feedback/`. The user recipe and product code
+  were untouched. The checkout remains `codex/mp4-chrome-qualification` at
+  `b6f58dc` with pre-existing local changes and this evidence entry.
+
+## Planner repeat interval compatibility — 2026-12-12
+
+- [x] Traced the 500 ms floor to the older shared feedback reader. Planner
+  Ledger commit `5e28227` changed its slider to 5–3,000 ms and its saved recipe
+  range to 5–5,000 ms. Runner now accepts those same whole milliseconds in
+  both JavaScript and Rust, preserving the original values and recipe identity.
+- [x] The Runner JavaScript reader opened the original 70 ms Master6 keyboard
+  recipe with source SHA-256 `4be13bd24ff697e9ae11a323b89c3c58f25df3f5b39c6e3ca55998ede943ff49`.
+  All 275 Node tests, Rust formatting, and the desktop and browser frontend
+  build boundaries passed.
+- [x] Built the locked Windows x64 release and NSIS installer. The isolated
+  run of the rebuilt executable completed the original three-step plan with
+  the exact source SHA-256 and 70 ms interval. Flubber was visible during
+  both advancing video clips. Local validation receipts and screenshots
+  are under `.for-ai-local/runner-keyboard-feedback/isolated-1797098934871/`.
+  The package was built from `codex/mp4-chrome-qualification` at `b6f58dc`
+  with this change and pre-existing local changes. Installer SHA-256 starts
+  `a5377e03a493`. The current Windows installation still has the previous build.
+- [x] All eight focused native feedback and response tests passed, including
+  the 5 and 70 ms repeat deadlines with controlled timestamps and acceptance
+  of the historical 5,000 ms endpoint.
+
+## Flubber and Affect Grid viewport comparison — 2026-12-12
+
+- [x] Compared the two recipes and playback captures. The Flubber recipe
+  saves a P4 feedback viewport side of 10% of the reference short side.
+  The Affect Grid recipe saves 24%. The Runner projected those settings
+  to 86.4 and approximately 207.36 CSS pixels in the 1536 × 864 test viewport.
+  Switching only the renderer in the layout check preserved the box.
+- [x] Recompiled an isolated Grid recipe with the sole authored change
+  `segments.P4.feedback.overlayViewportSide = 10`. The rebuilt Windows
+  Runner displayed the Grid during video playback in the same 86.4 × 86.4
+  CSS px box as Flubber. Both original recipes were preserved. Evidence
+  is under `.for-ai-local/runner-keyboard-feedback/isolated-1797099335592/`.
+  The checkout remains `codex/mp4-chrome-qualification` at `b6f58dc`
+  with local changes.
+
 ## ISI fixation cross — 2026-12-12
 
 - [x] Added a white 24 × 24 CSS pixel fixation cross centered in the
@@ -146,6 +350,45 @@ authorization and the existing scientific contracts.
   rebuilt executable is local. The installed Runner remains on its previous
   build.
 
+## Exact 65 ms keyboard recipe validation — 2026-12-14
+
+- [x] Opened the supplied Master6 keyboard recipe without editing its bytes
+  (SHA-256 starts `84392ef7f9cf`). All three catalogue files matched their
+  saved hashes and lengths. The installed Runner executable (SHA-256 starts
+  `4d7e0029739f`) rejected the recipe. Its native planner reported that a
+  feedback duration was outside its allowed range. The 65 ms repeat setting
+  is below that build's 500 ms minimum.
+- [x] Completed all three steps in an isolated Windows local validation
+  attempt with the newer release executable (SHA-256 starts `e9962709c216`).
+  Verified Flubber was visible and the affect grid was hidden during both
+  clips. Variant 1 played the road through the hills, showed a centered white
+  fixation cross on black for the 1,500 ms authored ISI (1,501.8 ms between
+  native journal markers), then played the moving subway. The squirrel clip
+  was present in the catalogue and absent from the selected variant.
+- [x] The native input check accepted all four Windows arrow keys. The
+  controlled repeat logged eight press/release edges per clip, confirmed
+  the initial step in each direction and observed a held Right key repeat
+  before release on both clips. Verified 382 active-video samples configured
+  at 10 Hz and checked finalized event, input, sample journal and CSV digests
+  against the native result manifest. The test used automated Windows
+  keypresses in local validation mode. The first run logged additional arrow
+  events, so the input count comes from the controlled repeat.
+- [x] All 275 Node tests passed. Generated a local unsigned NSIS installer
+  from the tested build (SHA-256 starts `4748d5eb6f28`). The checkout is on
+  `codex/mp4-chrome-qualification` at `8a7db3a` with pre-existing edits
+  and this receipt. Evidence is under
+  `.for-ai-local/runner-playback-input/keyboard-65ms-1797244562449/` and
+  `.for-ai-local/runner-playback-input/old-intake-1797244653327/`.
+- [x] Installed the tested build on request. Windows registered version
+  `0.4.0-alpha.1` and the Start menu shortcut launched the updated,
+  responding Runner. The installed executable (SHA-256 starts
+  `ac39b8e12d54`) matches the tested release after the expected NSIS
+  marker patch. An isolated copy of the installed executable loaded the exact
+  recipe and enabled Start with Flubber, arrow keys and the 65 ms repeat
+  setting. Installation, launch and intake receipts are under
+  `.for-ai-local/runner-keyboard-65ms-install/` and
+  `.for-ai-local/runner-playback-input/installed-keyboard-65ms-1797244938797/`.
+
 ## Flubber viewport transparency — 2026-12-14
 
 - [x] Made both Runner feedback viewport layers transparent when the renderer
@@ -156,7 +399,13 @@ authorization and the existing scientific contracts.
   under `.for-ai-local/flubber-transparency/`.
 - [x] All 275 Node tests and both frontend builds passed. The checks ran locally
   on `codex/mp4-chrome-qualification` based on `8a7db3a` with pre-existing edits.
-  The installed Windows app has no verification for this change.
+- [x] Built and installed the local Windows x64 NSIS package from `d43470b`
+  with the existing working-tree changes. Windows registered version
+  `0.4.0-alpha.1` and its Start menu shortcut launched the responding Runner.
+  The installed executable matched the new package and embedded the exact
+  verified Flubber stylesheet. Installer SHA-256 starts `41a415b4851c` and
+  installed executable SHA-256 starts `bd4eb603c72b`. Build, install, and launch
+  evidence is under `.for-ai-local/flubber-transparency-install/`.
 
 ## Saved Affect Grid color — 2026-12-14
 

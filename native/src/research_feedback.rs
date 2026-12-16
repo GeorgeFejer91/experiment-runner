@@ -191,11 +191,14 @@ impl FeedbackContributionV2 {
                 ));
             }
         }
-        if !(250..=15000).contains(&self.response.full_span_duration_ms)
-            || !(500..=5000).contains(&self.response.repeat_delay_ms)
-        {
+        if !(250..=15000).contains(&self.response.full_span_duration_ms) {
             return Err(invalid(
-                "Feedback response duration is outside its declared millisecond range.",
+                "Full-span duration must be from 250 to 15000 milliseconds.",
+            ));
+        }
+        if !(5..=5000).contains(&self.response.repeat_delay_ms) {
+            return Err(invalid(
+                "Repeat interval must be from 5 to 5000 milliseconds.",
             ));
         }
         Ok(())
@@ -396,6 +399,17 @@ mod tests {
     }
 
     #[test]
+    fn feedback_v2_preserves_planner_repeat_intervals() {
+        for repeat_delay_ms in [5, 70, 3000, 3001, 5000] {
+            let mut value = fixture();
+            value["response"]["repeatDelayMs"] = json!(repeat_delay_ms);
+            let feedback: FeedbackContributionV2 = serde_json::from_value(value).unwrap();
+            feedback.validate().unwrap();
+            assert_eq!(feedback.response.repeat_delay_ms, repeat_delay_ms);
+        }
+    }
+
+    #[test]
     fn feedback_v2_js_rust_full_envelope_parity() {
         let cases: Value = serde_json::from_str(include_str!(
             "../../test/fixtures/research-feedback-envelope-v2.json"
@@ -460,7 +474,8 @@ mod tests {
             ("/response/grid/columns", json!(20)),
             ("/response/grid/rows", json!(2003)),
             ("/response/fullSpanDurationMs", json!(250.5)),
-            ("/response/repeatDelayMs", json!(499)),
+            ("/response/repeatDelayMs", json!(4)),
+            ("/response/repeatDelayMs", json!(5001)),
             ("/response/holdRule", json!("osRepeat")),
             ("/presentation/labels/axes/up", json!(" x ")),
             ("/presentation/labels/corners/left", json!("x\ny")),

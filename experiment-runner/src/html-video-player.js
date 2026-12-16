@@ -1,5 +1,50 @@
+import { probeVideoElement } from "../../experiment-planner/web/src/research/workspace.js";
+
 const READY_TIMEOUT_MS = 15000;
 const START_TIMEOUT_MS = 15000;
+
+export async function attestRunnerHtmlVideo(invoke, workspaceId, stimulus, isCurrent) {
+  const { workspaceFileId, sha256, byteLength, mimeType } = stimulus;
+  const identity = { workspaceId, workspaceFileId, sha256, byteLength, mimeType };
+  const { mediaGrantId, mediaUrl } = await invoke("research_workspace_media_url", identity);
+  const attestation = { ...identity, mediaGrantId, decodeBackend: "webviewVideoFrameCallback" };
+  const video = document.createElement("video");
+  let deadline;
+  let attested = false;
+  try {
+    if (!isCurrent()) return;
+    video.src = mediaUrl;
+    const probe = await probeVideoElement(video);
+    if (!isCurrent()) return;
+    video.currentTime = 0;
+    await Promise.race([video.play(), new Promise((_, reject) => {
+      deadline = setTimeout(() => reject(new Error("Muted video playback did not start.")), START_TIMEOUT_MS);
+    })]);
+    clearTimeout(deadline);
+    const started = performance.now();
+    await new Promise(resolve => setTimeout(resolve, 80));
+    video.pause();
+    if (!isCurrent()) return;
+    await invoke("research_attest_workspace_decode", { attestation: {
+      ...attestation,
+      attestationKind: "attestRepresentativeFramesV1",
+      observedDurationMs: probe.durationSeconds * 1_000,
+      videoWidth: probe.videoWidth,
+      videoHeight: probe.videoHeight,
+      mutedPlaybackMs: performance.now() - started,
+      decodedPositionsMs: probe.decodedPositionsSeconds.map(position => position * 1_000),
+    } });
+    attested = true;
+  } finally {
+    clearTimeout(deadline);
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    if (!attested) await invoke("research_attest_workspace_decode", {
+      attestation: { ...attestation, attestationKind: "revokeGrant" },
+    }).catch(() => {});
+  }
+}
 
 const mediaErrorMessage = (video) => {
   const code = video.error?.code;

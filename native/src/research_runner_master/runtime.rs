@@ -11,7 +11,7 @@ use crate::research_native_protocol::{
 };
 use crate::research_participant::{validate_participant_code, TransientParticipant};
 use crate::research_recorder::RecorderService;
-use crate::research_workspace::WorkspaceService;
+use crate::research_workspace::{MediaUrlReceipt, WorkspaceService};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -392,6 +392,8 @@ impl From<MasterActionV2> for MasterAction {
 pub(crate) type Message = (MasterAction, mpsc::Sender<ResearchResult<MasterStatus>>);
 struct Active {
     run_id: String,
+    workspace_id: String,
+    video_url: Arc<Mutex<Option<MediaUrlReceipt>>>,
     sender: SyncSender<Message>,
     status: Arc<Mutex<MasterStatus>>,
     worker: JoinHandle<()>,
@@ -658,9 +660,10 @@ impl MasterRuntime {
                 })?;
             let receipt = storage.receipt.clone();
             let (sender, receiver) = mpsc::sync_channel(32);
+            let workspace_id = request.workspace_id;
             let mut worker = MasterWorker::new(
                 prepared,
-                request.workspace_id,
+                workspace_id.clone(),
                 bindings,
                 storage,
                 authority.clone(),
@@ -670,6 +673,7 @@ impl MasterRuntime {
                 lease,
             )?;
             let status = Arc::clone(&worker.public);
+            let video_url = Arc::clone(&worker.video_url);
             let cancellation = Arc::clone(&worker.cancellation);
             let handle = thread::Builder::new()
                 .name("runner-master".into())
@@ -684,6 +688,8 @@ impl MasterRuntime {
                 .map_err(CommandError::io)?;
             *active = Some(Active {
                 run_id,
+                workspace_id,
+                video_url,
                 sender,
                 status,
                 worker: handle,
@@ -696,6 +702,33 @@ impl MasterRuntime {
     }
     pub fn status(&self) -> Option<MasterStatus> {
         lock(&self.active).as_ref().map(|a| lock(&a.status).clone())
+    }
+
+    pub(crate) fn current_video_url(
+        &self,
+        workspace_id: &str,
+        plan_identity: &str,
+        position: u32,
+    ) -> ResearchResult<Option<MediaUrlReceipt>> {
+        let active = lock(&self.active);
+        let Some(run) = active.as_ref().filter(|run| !run.worker.is_finished()) else {
+            return Ok(None);
+        };
+        let status = lock(&run.status);
+        if run.workspace_id != workspace_id
+            || status.plan_identity_sha256 != plan_identity
+            || !status.active
+            || status.position != position
+            || status.phase != MasterPhase::Preparing
+        {
+            return Err(CommandError::forbidden(
+                "The request does not match the video being prepared in the active attempt.",
+            ));
+        }
+        let receipt = lock(&run.video_url).clone();
+        receipt.map(Some).ok_or_else(|| {
+            CommandError::forbidden("The active video has no verified playback URL.")
+        })
     }
     pub(crate) fn require_version(&self, run_id: &str, version: u32) -> ResearchResult<()> {
         let active = lock(&self.active);

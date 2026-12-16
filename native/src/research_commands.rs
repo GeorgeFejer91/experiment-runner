@@ -554,22 +554,16 @@ pub fn research_input_set_region(
 }
 
 #[tauri::command]
-pub fn research_input_begin_test(
+pub async fn research_input_begin_test(
     window: WebviewWindow,
     input: State<'_, Arc<ResearchInputService>>,
     binding: InputBindingV1,
 ) -> ResearchResult<NativeInputStatus> {
     authorize(&window)?;
-    // Reconcile startup/WebView focus before granting a test. The native
-    // window query is authoritative; the renderer cannot assert focus.
-    let focused = window.is_focused().map_err(CommandError::io)?;
-    input.set_window_focused(focused);
-    if !focused {
-        return Err(CommandError::forbidden(
-            "Focus the experiment window before testing input.",
-        ));
-    }
-    input.begin_test(binding)
+    let input = Arc::clone(&input);
+    tauri::async_runtime::spawn_blocking(move || input.begin_test(binding))
+        .await
+        .map_err(CommandError::io)?
 }
 
 #[tauri::command]
@@ -1196,13 +1190,20 @@ pub fn research_workspace_media_url(
 }
 
 #[tauri::command]
-pub fn research_attest_workspace_decode(
+pub async fn research_attest_workspace_decode(
     window: WebviewWindow,
     workspace: State<'_, Arc<WorkspaceService>>,
+    runtime: State<'_, Arc<crate::research_native_protocol::runtime::PackageProtocolRuntime>>,
     attestation: DecodeAttestationRequest,
 ) -> ResearchResult<ScannedStimulusSummary> {
     authorize(&window)?;
-    workspace.attest_workspace_decode(attestation)
+    let workspace = Arc::clone(&workspace);
+    let runtime = Arc::clone(&runtime);
+    tauri::async_runtime::spawn_blocking(move || {
+        runtime.while_idle(|| workspace.attest_workspace_decode(attestation))
+    })
+    .await
+    .map_err(CommandError::io)?
 }
 
 #[tauri::command]

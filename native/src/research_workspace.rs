@@ -1196,6 +1196,13 @@ impl WorkspaceService {
         })
     }
 
+    pub(crate) fn release_media_url(&self, workspace_id: &str, grant_id: &str) {
+        let mut guard = self.lock_selected();
+        if let Ok(workspace) = selected_mut(&mut guard, workspace_id) {
+            workspace.media_grants.remove(grant_id);
+        }
+    }
+
     pub(crate) fn issue_native_media_grant(
         &self,
         workspace_id: &str,
@@ -1408,7 +1415,8 @@ impl WorkspaceService {
             ));
         }
         let candidate = &mut workspace.scanned[candidate_index];
-        candidate.duration_ms = Some(observed_duration_ms);
+        // The catalogue binds whole milliseconds. Frame positions were checked against the original duration.
+        candidate.duration_ms = Some(observed_duration_ms.round());
         candidate.decode_status = DecodeStatus::AttestedUnqualified;
         candidate.decode_backend = Some(DecodeBackend::WebviewVideoFrameCallback);
         candidate.decode_attestation = Some(DecodeEvidence::RepresentativeFramesV1);
@@ -3609,6 +3617,8 @@ mod tests {
                 &item.mime_type,
             )
             .unwrap();
+        let observed_duration_ms = 1_000.6;
+        let positions = representative_positions_ms(observed_duration_ms);
         let summary = service
             .attest_workspace_decode(DecodeAttestationRequest {
                 attestation_kind: DecodeAttestationKind::AttestRepresentativeFramesV1,
@@ -3619,15 +3629,17 @@ mod tests {
                 sha256: item.sha256.clone(),
                 byte_length: item.byte_length,
                 mime_type: item.mime_type.clone(),
-                observed_duration_ms: Some(1_000.0),
+                observed_duration_ms: Some(observed_duration_ms),
                 video_width: Some(1_920),
                 video_height: Some(1_080),
                 muted_playback_ms: Some(100.0),
-                decoded_positions_ms: vec![100.0, 500.0, 900.0],
+                decoded_positions_ms: positions.to_vec(),
             })
             .unwrap();
-        assert_eq!(summary.duration_ms, Some(1_000.0));
+        assert_eq!(summary.duration_ms, Some(1_001.0));
+        assert_eq!(summary.decoded_positions_ms, positions);
         let source = summary.source.as_ref().unwrap();
+        assert_eq!(source.duration_ms, 1_001.0);
         let core = serde_json::json!({
             "schema": "affect-research-video-catalogue-contribution",
             "version": 2,
@@ -3640,7 +3652,7 @@ mod tests {
                 "packageRelativePath": format!("assets/{}", source.relative_path),
                 "sha256": item.sha256,
                 "byteLength": item.byte_length,
-                "durationMs": 1_000,
+                "durationMs": 1_001,
                 "geometry": summary.display_geometry
             }]
         });
@@ -3669,7 +3681,7 @@ mod tests {
         assert_eq!(runner[0].sha256, item.sha256);
         assert_eq!(runner[0].byte_length, item.byte_length);
         assert_eq!(runner[0].mime_type, item.mime_type);
-        assert_eq!(runner[0].duration_ms, 1_000);
+        assert_eq!(runner[0].duration_ms, 1_001);
         assert_eq!(
             (
                 runner[0].display_geometry.display_width_px,

@@ -47,6 +47,8 @@ zmij = "1"
 # Windows-only, input-only backend. Force feedback is disabled at construction;
 # the application never exposes device identity or output authority.
 gilrs = { version = "0.11.2", default-features = false, features = ["xinput"] }
+# The existing Tauri backend delivers Windows Raw Input before frontend dispatch.
+tauri-runtime-wry = "=2.11.4"
 
 [features]
 default = ["lsl-streaming", "native-acquisition-windows"]

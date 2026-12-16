@@ -51,6 +51,8 @@ mod research_video_geometry;
 mod research_workspace;
 pub mod research_workspace_contribution;
 pub mod research_xr_layout;
+#[cfg(target_os = "windows")]
+mod windows_runner_arrows;
 
 use research_desktop::DesktopRole;
 use research_input::ResearchInputService;
@@ -326,6 +328,11 @@ fn launch(
             // Setup remains operable when the safe hook cannot start. Capability
             // reporting and every test/Start command then fail closed.
             let input = Arc::new(input_service_for_platform(NATIVE_ACQUISITION_SUPPORTED));
+            #[cfg(target_os = "windows")]
+            if role == DesktopRole::Runner && NATIVE_ACQUISITION_SUPPORTED {
+                input.enable_raw_arrows();
+                app.wry_plugin(windows_runner_arrows::RunnerArrows(Arc::clone(&input)));
+            }
             let focused = app
                 .get_webview_window("research")
                 .and_then(|window| window.is_focused().ok())
@@ -521,6 +528,7 @@ fn launch(
             research_commands::research_runner_previous_experiment,
             research_commands::research_runner_recent_experiments,
             research_commands::research_workspace_media_url,
+            research_commands::research_attest_workspace_decode,
             research_commands::research_storage_readiness,
             research_commands::research_lsl_readiness,
         ]),

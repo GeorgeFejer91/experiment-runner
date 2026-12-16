@@ -65,7 +65,7 @@ export function validateFeedbackContributionV2(value) {
       grid: Object.freeze({ columns, rows }),
       fullSpanDurationMs: number(r.fullSpanDurationMs, 250, 15000, "Full-span duration (ms)", true),
       holdRule: choice(r.holdRule, ["separatePresses", "repeatWhileHeld"], "Hold rule"),
-      repeatDelayMs: number(r.repeatDelayMs, 500, 5000, "Repeat interval (ms)", true),
+      repeatDelayMs: number(r.repeatDelayMs, 5, 5000, "Repeat interval (ms)", true),
     }),
   });
 }

@@ -210,6 +210,30 @@ mod tests {
         });
         assert_eq!(s.x, 0.5);
     }
+
+    #[test]
+    fn short_repeat_intervals_use_the_authored_deadline() {
+        for delay_ms in [5, 70] {
+            let t = Instant::now();
+            let mut config = configuration();
+            config.mode = FeedbackResponseModeV2::Stepwise;
+            config.hold_rule = FeedbackHoldRuleV2::RepeatWhileHeld;
+            config.grid.columns = 9;
+            config.repeat_delay_ms = delay_ms;
+            let delay = Duration::from_millis(delay_ms.into());
+            let mut response = ResponseState::new(config, t);
+
+            response.digital(edge(DirectionV1::Right, true, t));
+            response.advance(t + delay - Duration::from_millis(1));
+            assert_eq!(response.x, 0.25);
+            assert_eq!(response.advance(t + delay), 0);
+            assert_eq!(response.x, 0.5);
+            response.digital(edge(DirectionV1::Right, false, t + delay));
+            response.advance(t + delay * 3);
+            assert_eq!(response.x, 0.5);
+        }
+    }
+
     #[test]
     fn analogue_is_position_and_stepwise_snaps_without_duration_velocity() {
         let t = Instant::now();

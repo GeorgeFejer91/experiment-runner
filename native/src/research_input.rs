@@ -7,7 +7,7 @@ use crate::research_gamepad::{GamepadBackend, GamepadInputEvent};
 use monio::{Button, Event, EventType, Hook, ScrollDirection};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{mpsc, Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 
@@ -27,6 +27,7 @@ type NativeEventToken = (DigitalInputTokenV1, bool, bool, Option<(f64, f64)>);
 /// `ResearchInputService`; it may only hand the update to its downstream mailbox.
 pub struct ResearchInputService {
     hook: Option<Hook>,
+    hook_lifecycle: Mutex<()>,
     gamepad: Option<GamepadBackend>,
     dispatch_gate: Arc<Mutex<()>>,
     state: Arc<Mutex<InputServiceState>>,
@@ -262,6 +263,7 @@ struct InputServiceState {
     runner_abort_sink: Option<RunnerAbortSink>,
     escape_held: bool,
     window_focused: bool,
+    raw_arrows_enabled: bool,
     pointer_backend_ready: bool,
     gamepad_backend_ready: bool,
 }
@@ -293,6 +295,7 @@ impl Default for InputServiceState {
             runner_abort_sink: None,
             escape_held: false,
             window_focused: false,
+            raw_arrows_enabled: false,
             pointer_backend_ready: false,
             gamepad_backend_ready: false,
         }
@@ -300,19 +303,42 @@ impl Default for InputServiceState {
 }
 
 impl ResearchInputService {
+    #[cfg(any(target_os = "windows", test))]
+    pub(crate) fn enable_raw_arrows(&self) {
+        lock(&self.state).raw_arrows_enabled = true;
+    }
+
+    #[cfg(any(target_os = "windows", test))]
+    pub(crate) fn observe_raw_arrow(&self, code: &str, pressed: bool) {
+        let captured_at = Instant::now();
+        let _dispatch = lock(&self.dispatch_gate);
+        let sink_and_input = {
+            let mut state = lock(&self.state);
+            if !uses_raw_arrows(&state) {
+                return;
+            }
+            let token = DigitalInputTokenV1::Keyboard {
+                code: code.to_owned(),
+            };
+            if !state.window_focused {
+                if !pressed {
+                    state.held.remove(&token.signature());
+                }
+                return;
+            }
+            let observed_at = ordered_observed_at(&mut state, captured_at);
+            process_digital_locked(&mut state, token, pressed, false, observed_at)
+        };
+        if let Some((sink, input)) = sink_and_input {
+            dispatch_input(&sink, input);
+        }
+    }
+
     pub fn start() -> ResearchResult<Self> {
         let state = Arc::new(Mutex::new(InputServiceState::default()));
         let dispatch_gate = Arc::new(Mutex::new(()));
-        let callback_state = Arc::clone(&state);
-        let callback_gate = Arc::clone(&dispatch_gate);
         let hook = Hook::new();
-        hook.run_async(move |event: &Event| process_event(&callback_state, &callback_gate, event))
-            .map_err(|_| {
-                CommandError::new(
-                    "native_input_unavailable",
-                    "The safe native keyboard and mouse input authority could not start.",
-                )
-            })?;
+        drop(start_listen_hook(&hook, &state, &dispatch_gate)?);
         let gamepad_state = Arc::clone(&state);
         let gamepad_gate = Arc::clone(&dispatch_gate);
         let gamepad = GamepadBackend::start(Arc::new(move |event| {
@@ -326,6 +352,7 @@ impl ResearchInputService {
         }
         Ok(Self {
             hook: Some(hook),
+            hook_lifecycle: Mutex::new(()),
             gamepad,
             dispatch_gate,
             state,
@@ -337,6 +364,7 @@ impl ResearchInputService {
     pub fn unavailable() -> Self {
         Self {
             hook: None,
+            hook_lifecycle: Mutex::new(()),
             gamepad: None,
             dispatch_gate: Arc::new(Mutex::new(())),
             state: Arc::new(Mutex::new(InputServiceState::default())),
@@ -355,6 +383,7 @@ impl ResearchInputService {
         };
         Self {
             hook: None,
+            hook_lifecycle: Mutex::new(()),
             gamepad: None,
             dispatch_gate: Arc::new(Mutex::new(())),
             state: Arc::new(Mutex::new(state)),
@@ -622,24 +651,35 @@ impl ResearchInputService {
     }
 
     pub fn begin_test(&self, binding: InputBindingV1) -> ResearchResult<NativeInputStatus> {
-        let (binding, binding_sha256) = self.normalize_supported_binding(binding)?;
+        let _lifecycle = lock(&self.hook_lifecycle);
+        let (binding, binding_sha256) = normalize_supported_binding(
+            binding,
+            self.hook.is_some() || self.test_backend,
+            self.gamepad_backend_ready(),
+        )?;
         let uses_gamepad = binding_uses_gamepad(&binding);
+        if let Some(hook) = self.hook.as_ref().filter(|_| binding_uses_hook(&binding)) {
+            {
+                let _dispatch = lock(&self.dispatch_gate);
+                let mut state = lock(&self.state);
+                validate_test_setup(&state, &binding)?;
+                state.phase = NativeInputPhase::Idle;
+                state.device_epoch = state.device_epoch.saturating_add(1);
+                state.last_input = None;
+                invalidate_test(&mut state);
+                clear_held(&mut state);
+            }
+            // Windows can remove a timed-out listener while its thread is still running.
+            if hook.is_running() {
+                hook.stop().map_err(|_| listen_hook_unavailable())?;
+            }
+            start_listen_hook(hook, &self.state, &self.dispatch_gate)?
+                .recv_timeout(Duration::from_secs(2))
+                .map_err(|_| listen_hook_unavailable())?;
+        }
         let _dispatch = lock(&self.dispatch_gate);
         let mut state = lock(&self.state);
-        if matches!(
-            state.phase,
-            NativeInputPhase::Running | NativeInputPhase::RunPrepared
-        ) {
-            return Err(CommandError::run_active());
-        }
-        if binding_requires_region(&binding)
-            && !state.regions.contains_key(&InputRegionPurpose::SetupTest)
-        {
-            return Err(CommandError::new(
-                "native_input_region_required",
-                "Register the visible Setup input-test region before testing mouse or wheel input.",
-            ));
-        }
+        validate_test_setup(&state, &binding)?;
         state.phase = NativeInputPhase::Testing;
         state.binding = Some(binding);
         state.binding_sha256 = Some(binding_sha256);
@@ -659,6 +699,7 @@ impl ResearchInputService {
         binding: InputBindingV1,
         direction: DirectionV1,
     ) -> ResearchResult<NativeInputStatus> {
+        let _lifecycle = lock(&self.hook_lifecycle);
         let (binding, binding_sha256) = self.normalize_supported_binding(binding)?;
         if binding.kind != InputKindV1::Digital {
             return Err(CommandError::invalid_contract(
@@ -695,6 +736,7 @@ impl ResearchInputService {
     }
 
     pub fn cancel_setup(&self) -> NativeInputStatus {
+        let _lifecycle = lock(&self.hook_lifecycle);
         let _dispatch = lock(&self.dispatch_gate);
         let mut state = lock(&self.state);
         if !matches!(
@@ -742,6 +784,7 @@ impl ResearchInputService {
         receipt_id: &str,
         on_input: impl Fn(NativeInputUpdate) + Send + Sync + 'static,
     ) -> ResearchResult<String> {
+        let _lifecycle = lock(&self.hook_lifecycle);
         let (binding, binding_sha256) = self.normalize_supported_binding(binding)?;
         if Uuid::parse_str(receipt_id).is_err() {
             return Err(CommandError::invalid_contract(
@@ -835,6 +878,7 @@ impl ResearchInputService {
     }
 
     pub fn shutdown(&self) {
+        let _lifecycle = lock(&self.hook_lifecycle);
         {
             let _dispatch = lock(&self.dispatch_gate);
             let mut state = lock(&self.state);
@@ -972,17 +1016,7 @@ fn normalize_supported_binding(
     gamepad_backend_ready: bool,
 ) -> ResearchResult<(InputBindingV1, String)> {
     binding.normalize_and_validate()?;
-    let contains_pointer_input = binding.kind == InputKindV1::Absolute
-        || binding.directions.as_ref().is_some_and(|directions| {
-            direction_tokens(directions).into_iter().any(|token| {
-                matches!(
-                    token,
-                    DigitalInputTokenV1::Keyboard { .. }
-                        | DigitalInputTokenV1::MouseButton { .. }
-                        | DigitalInputTokenV1::Wheel { .. }
-                )
-            })
-        });
+    let contains_pointer_input = binding_uses_hook(&binding);
     let contains_gamepad = binding.kind == InputKindV1::Analog
         || binding.directions.as_ref().is_some_and(|directions| {
             direction_tokens(directions)
@@ -999,6 +1033,70 @@ fn normalize_supported_binding(
     }
     let binding_sha256 = canonical_sha256(&binding, &[])?;
     Ok((binding, binding_sha256))
+}
+
+fn binding_uses_hook(binding: &InputBindingV1) -> bool {
+    binding.kind == InputKindV1::Absolute
+        || binding.directions.as_ref().is_some_and(|directions| {
+            direction_tokens(directions).into_iter().any(|token| {
+                matches!(
+                    token,
+                    DigitalInputTokenV1::Keyboard { .. }
+                        | DigitalInputTokenV1::MouseButton { .. }
+                        | DigitalInputTokenV1::Wheel { .. }
+                )
+            })
+        })
+}
+
+fn validate_test_setup(state: &InputServiceState, binding: &InputBindingV1) -> ResearchResult<()> {
+    if matches!(
+        state.phase,
+        NativeInputPhase::Running | NativeInputPhase::RunPrepared
+    ) {
+        return Err(CommandError::run_active());
+    }
+    // Tauri's focus events include the WebView child.
+    if !state.window_focused {
+        return Err(CommandError::forbidden(
+            "Focus the experiment window before testing input.",
+        ));
+    }
+    if binding_requires_region(binding)
+        && !state.regions.contains_key(&InputRegionPurpose::SetupTest)
+    {
+        return Err(CommandError::new(
+            "native_input_region_required",
+            "Register the visible Setup input-test region before testing mouse or wheel input.",
+        ));
+    }
+    Ok(())
+}
+
+fn listen_hook_unavailable() -> CommandError {
+    CommandError::new(
+        "native_input_unavailable",
+        "The native keyboard and mouse listener could not start. Test configured input again.",
+    )
+}
+
+fn start_listen_hook(
+    hook: &Hook,
+    state: &Arc<Mutex<InputServiceState>>,
+    dispatch_gate: &Arc<Mutex<()>>,
+) -> ResearchResult<mpsc::Receiver<()>> {
+    let (ready, ready_event) = mpsc::sync_channel(1);
+    let state = Arc::clone(state);
+    let dispatch_gate = Arc::clone(dispatch_gate);
+    hook.run_async(move |event: &Event| {
+        if event.event_type == EventType::HookEnabled {
+            let _ = ready.try_send(());
+        } else {
+            process_event(&state, &dispatch_gate, event);
+        }
+    })
+    .map_err(|_| listen_hook_unavailable())?;
+    Ok(ready_event)
 }
 
 fn binding_requires_region(binding: &InputBindingV1) -> bool {
@@ -1208,6 +1306,14 @@ fn process_event(
     let sink_and_input;
     {
         let mut state = lock(shared);
+        // The Windows Runner accepts one source for this preset, even when both
+        // Windows input paths observe the same physical press.
+        if state.window_focused
+            && uses_raw_arrows(&state)
+            && matches!(token, DigitalInputTokenV1::Keyboard { .. })
+        {
+            return;
+        }
         if !state.window_focused {
             // Focus loss already published the semantic release. Still observe
             // physical releases so a held signature cannot survive refocus, but
@@ -1255,6 +1361,21 @@ fn process_event(
     if let Some((sink, input)) = sink_and_input {
         dispatch_input(&sink, input);
     }
+}
+
+fn uses_raw_arrows(state: &InputServiceState) -> bool {
+    state.raw_arrows_enabled
+        && matches!(
+            state.phase,
+            NativeInputPhase::Testing
+                | NativeInputPhase::Tested
+                | NativeInputPhase::RunPrepared
+                | NativeInputPhase::Running
+        )
+        && state
+            .binding
+            .as_ref()
+            .is_some_and(|binding| binding.preset == InputPresetV1::ArrowKeys)
 }
 
 fn process_runner_escape(shared: &Arc<Mutex<InputServiceState>>, event: &Event) -> bool {
@@ -2074,6 +2195,13 @@ mod tests {
         service.set_window_focused(false);
         assert!(service.status().receipt.is_none());
         assert_eq!(service.status().device_epoch, 2);
+        assert!(service.begin_test(arrow_binding()).is_err());
+        assert_eq!(service.status().phase, NativeInputPhase::Idle);
+        service.set_window_focused(true);
+        assert_eq!(
+            service.begin_test(arrow_binding()).unwrap().phase,
+            NativeInputPhase::Testing
+        );
     }
 
     #[test]
@@ -2552,6 +2680,54 @@ mod tests {
             &Event::key_pressed(Key::ArrowUp, 0),
         );
         assert!(lock(&received).is_empty());
+    }
+
+    #[test]
+    fn raw_arrow_preset_has_one_native_source_in_test_and_run() {
+        let service = ResearchInputService::for_tests();
+        service.enable_raw_arrows();
+        service.begin_test(arrow_binding()).unwrap();
+
+        process_event(
+            &service.state,
+            &service.dispatch_gate,
+            &Event::key_pressed(Key::ArrowUp, 0),
+        );
+        assert!(service.status().tested_directions.is_empty());
+        for code in ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] {
+            service.observe_raw_arrow(code, true);
+            service.observe_raw_arrow(code, false);
+        }
+        let receipt = service.status().receipt.unwrap();
+        let received = Arc::new(Mutex::new(Vec::new()));
+        let callback_received = Arc::clone(&received);
+        let authority = service
+            .prepare_run(arrow_binding(), &receipt.receipt_id, move |input| {
+                lock(&callback_received).push((
+                    input.direction,
+                    input.apply_step,
+                    input.input_active,
+                ));
+            })
+            .unwrap();
+        service.set_run_accepting(&authority, true).unwrap();
+        service.observe_raw_arrow("ArrowLeft", true);
+        service.observe_raw_arrow("ArrowLeft", true);
+        process_event(
+            &service.state,
+            &service.dispatch_gate,
+            &Event::key_released(Key::ArrowLeft, 0),
+        );
+        service.observe_raw_arrow("ArrowLeft", false);
+        service.set_window_focused(false);
+        service.observe_raw_arrow("ArrowRight", true);
+        assert_eq!(
+            *lock(&received),
+            [
+                (DirectionV1::Left, true, true),
+                (DirectionV1::Left, false, false)
+            ]
+        );
     }
 
     #[test]
